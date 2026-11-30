@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="30" tilewidth="32" tileheight="32" infinite="0" nextlayerid="15" nextobjectid="11">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="30" tilewidth="32" tileheight="32" infinite="0" nextlayerid="15" nextobjectid="15">
  <tileset firstgid="1" name="arcadia_tileset_32x32" tilewidth="32" tileheight="32" tilecount="48" columns="8">
   <image source="../tilesets/arcadia_tileset_32x32.png" width="256" height="192"/>
  </tileset>
@@ -81,7 +81,7 @@
 13,13,13,13,13,13,13,13,13,13,13,13,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
 13,13,13,13,13,13,13,13,13,13,13,13,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
 26,26,26,26,26,26,26,26,26,26,26,26,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
-26,26,26,26,26,26,26,26,26,26,26,26,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,0,47,47,47,
+26,26,26,26,26,26,26,26,26,26,26,26,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
 26,26,26,26,26,26,26,26,26,26,26,26,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
 26,26,26,26,26,26,26,26,26,26,26,26,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
 26,26,26,26,26,26,26,26,26,26,26,26,47,47,47,47,47,47,47,47,3758096390,2147483654,47,47,47,47,47,47,47,47,
@@ -398,5 +398,20 @@
    </properties>
   </object>
   <object id="10" x="-178.667" y="350"/>
+  <object id="12" x="555" y="32" width="24" height="17">
+   <properties>
+    <property name="tipus" value="pantalla"/>
+   </properties>
+  </object>
+  <object id="13" x="746" y="251" width="19" height="17">
+   <properties>
+    <property name="tipus" value="pantalla"/>
+   </properties>
+  </object>
+  <object id="14" x="294" y="660" width="30" height="19.3333">
+   <properties>
+    <property name="tipus" value="pantalla"/>
+   </properties>
+  </object>
  </objectgroup>
 </map>
