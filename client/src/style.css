@@ -250,6 +250,53 @@ label {
   transform: translateX(-4px);
 }
 
+/* ---------- Botons de Lobbies ---------- */
+.lobbies-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 25rem;
+  margin-top: 1rem;
+}
+
+.lobby-btn {
+  font-family: inherit;
+  font-size: var(--fs-button);
+  border: none;
+  padding: 0.875rem 1.5rem;
+  width: 100%;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.create-btn {
+  background-color: #7928ec;
+  color: white;
+}
+
+.create-btn:hover {
+  background-color: #8c44f5;
+}
+
+.join-btn {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.join-btn:hover {
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+.lobby-btn:active {
+  transform: scale(0.98);
+}
+
+.lobby-btn:focus-visible {
+  outline: 2px solid #8c44f5;
+  outline-offset: 2px;
+}
+
 /* ---------- Pantallas bajas (zoom alto / móvil horizontal) ---------- */
 @media (max-height: 40rem) {
   .login-card,
