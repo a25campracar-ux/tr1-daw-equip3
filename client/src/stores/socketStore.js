@@ -8,6 +8,12 @@ export const useSocketStore = defineStore('socket', () => {
     const users = ref([]);
     const sala = ref(null);
     const mensajes = ref([]);
+    const partida = ref(null);
+
+    // el servidor me envía cómo está la partida
+    socket.on('partida', (datos) => {
+        partida.value = datos;
+    });
 
     socket.on('users', (list) => {
         console.log('Usuarios conectados:', list);
@@ -40,6 +46,10 @@ export const useSocketStore = defineStore('socket', () => {
         if (texto.trim() === '') return;
         socket.emit('mensaje', texto);
     }
+    
+    function sentarse() {
+        socket.emit('sentarse');
+    }
 
-    return { users, sala, mensajes, join, joinSala, enviarMensaje };
+    return { users, sala, mensajes, partida, join, joinSala, enviarMensaje, sentarse };
 });

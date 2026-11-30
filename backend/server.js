@@ -16,6 +16,29 @@ function sendUsers() {
     io.emit('users', lista);
 }
 
+const partidas = {}; // una partida por cada sala
+
+// devuelve la partida de una sala (si no existe, la crea)
+function getPartida(sala) {
+    if (!partidas[sala]) {
+        partidas[sala] = { X: null, O: null };
+    }
+    return partidas[sala];
+}
+
+// enviar la partida a todos los de la sala
+function sendPartida(sala) {
+    io.to(sala).emit('partida', getPartida(sala));
+}
+
+// dejar libre el sitio de un jugador
+function dejarPartida(id, sala) {
+    const partida = getPartida(sala);
+    if (partida.X && partida.X.id === id) partida.X = null;
+    if (partida.O && partida.O.id === id) partida.O = null;
+    sendPartida(sala);
+}
+
 io.on('connection', (socket) => {
     console.log('Usuario conectado');
 
@@ -34,12 +57,14 @@ io.on('connection', (socket) => {
         // salir de la sala anterior
         if (user.sala) {
             socket.leave(user.sala);
+            dejarPartida(socket.id, user.sala);
         }
 
         socket.join(sala);
         user.sala = sala;
         console.log(user.name + ' ha entrado en ' + sala);
         sendUsers();
+        sendPartida(sala); 
     });
 
     socket.on('mensaje', (texto) => {
@@ -55,7 +80,28 @@ io.on('connection', (socket) => {
         });
     });
 
+    socket.on('sentarse', () => {
+        const user = users[socket.id];
+        if (!user || !user.sala) return; // tiene que estar en una sala
+
+        const partida = getPartida(user.sala);
+        if (partida.X && partida.X.id === socket.id) return; // ya soy X
+        if (partida.O && partida.O.id === socket.id) return; // ya soy O
+
+        const jugador = { id: socket.id, nombre: user.name };
+        if (!partida.X) {
+            partida.X = jugador;
+        } else if (!partida.O) {
+            partida.O = jugador;
+        }
+        sendPartida(user.sala);
+    });
+
     socket.on('disconnect', () => {
+        const user = users[socket.id];
+        if (user && user.sala) {
+            dejarPartida(socket.id, user.sala);
+        }      
         delete users[socket.id];
         sendUsers();
     });
