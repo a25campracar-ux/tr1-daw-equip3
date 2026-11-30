@@ -2,7 +2,9 @@
     import { ref, onMounted, onUnmounted } from 'vue';
     import Phaser from 'phaser';
     import { ArcadeScene } from '../phaser/ArcadeScene';
+    import { useUserStore } from '../stores/userStore';
 
+    const userStore = useUserStore();
     const emit = defineEmits(['canviZona']);
     const contenidor = ref(null);
     let game = null;
