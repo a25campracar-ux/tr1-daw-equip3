@@ -1,8 +1,11 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
-import BrandHeader from '../components/BrandHeader.vue'
 import PhaserCanvas from '../components/PhaserCanvas.vue'
+import { ref } from 'vue'
+import Button from 'primevue/button'
+
+const visible = ref(false)
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -21,101 +24,153 @@ function abandonarSala() {
     <main class="room-page">
         <section class="room-card">
 
-            <!-- Cabecera -->
-            <header class="room-header">
-                <BrandHeader />
-
-                <div class="user-info">
-                    <span>{{ userStore.username }}</span>
-                    <button class="logout-btn" @click="abandonarSala">
-                        ⏻
-                    </button>
+            <!-- NAV -->
+            <nav class="room-nav">
+                <div class="room-nav-left">
+                    <h3>ARCADE</h3>
                 </div>
-            </header>
+                <div class="room-nav-center">
+                    <h2>Retro Gamers</h2>
+                    <!--<h2>{{ nombreSala }}</h2>-->
+                </div>
 
-            <!-- Mapa Phaser -->
-            <section class="game-container">
-                <PhaserCanvas :username="userStore.username" />
+                <!-- Derecha -->
+                <div class="room-nav-right">
+                    <div class="room-user">
+                        <i class="pi pi-user"></i>
+                        <span>Patri</span>
+                        <!--<h2>{{ userStore.username }}</h2>-->
+                    </div>
+
+                    <Button icon="pi pi-bars" @click="visible = true" />
+                </div>
+            </nav>
+
+            <!-- Contenido de la sala -->
+            <section class="room-main">
+
+                <!-- Mapa a la izquierda -->
+                <section class="game-container">
+                    <PhaserCanvas :username="userStore.username" />
+                </section>
+
+                <!-- Chat a la derecha (provisional) -->
+                <section class="chat-container">
+                    <h2>Chat</h2>
+                </section>
+
             </section>
-
-            <!-- Botón para salir -->
-            <footer class="room-footer">
-                <button class="leave-btn" @click="abandonarSala">
-                    Abandonar sala
-                </button>
-            </footer>
-
         </section>
     </main>
 </template>
 
 <style scoped>
 .room-page {
+    width: 100%;
     min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: #000000;
-    padding: 30px;
+    background-color: #0c0a27;
 }
 
 .room-card {
     width: 100%;
-    max-width: 1100px;
-    background-color: #0c0a27;
-    padding: 25px 35px;
+    min-height: 100vh;
     box-sizing: border-box;
-}
-
-.room-header {
+    background-color: #0c0a27;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+}
+
+/* NAV */
+.room-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
     align-items: center;
-    margin-bottom: 50px;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: white;
-    font-size: 18px;
-}
-
-.logout-btn {
-    background: none;
-    border: none;
-    color: white;
-    font-size: 24px;
-    cursor: pointer;
-}
-
-.game-container {
     width: 100%;
-    min-height: 400px;
-    background-color: #b0b0b0;
+    box-sizing: border-box;
+    padding: 12px 25px;
+    background-color: #392078;
+}
+
+.room-nav-center {
+    text-align: center;
+}
+
+.room-nav-right {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.room-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+}
+
+.room-user i {
+    font-size: 14px;
+}
+
+/* CONTENIDO GAME Y CHAT */
+.room-main {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    padding: 40px;
+    box-sizing: border-box;
+    flex: 1;
+    align-items: stretch;
+}
+
+/* MAPA */
+.game-container {
+    flex: 1;
+    min-width: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden;
 }
 
-.room-footer {
-    display: flex;
-    justify-content: center;
-    margin-top: 20px;
-}
-
-.leave-btn {
-    background-color: #7938ed;
+/* CHAT */
+.chat-container {
+    flex: 0 0 25%;
+    min-width: 0;
+    box-sizing: border-box;
+    background-color: #15112e;
+    border: 1px solid #392078;
+    border-radius: 8px;
     color: white;
-    border: none;
-    padding: 12px 30px;
-    font-size: 20px;
-    cursor: pointer;
+    padding: 20px;
+    min-height: 0;
+    margin-right: 50px;
 }
 
-.leave-btn:hover {
-    background-color: #6428d4;
+/* Responsive */
+@media (max-width: 1000px) {
+    .room-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 24px;
+        padding: 24px;
+    }
+
+    .game-container {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex: none;
+    }
+
+    .chat-container {
+        width: 100%;
+        min-width: 0;
+        min-height: 350px;
+        flex: none;
+    }
 }
+
 </style>

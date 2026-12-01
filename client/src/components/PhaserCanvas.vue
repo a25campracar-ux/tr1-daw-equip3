@@ -22,7 +22,7 @@
 
         game = new Phaser.Game({
             type: Phaser.AUTO,
-            width: 640, height: 480,
+            width: 960, height: 720,
             backgroundColor: '#0f172a',
             pixelArt: true,             
             physics: {
