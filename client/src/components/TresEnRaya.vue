@@ -15,15 +15,15 @@ const emit = defineEmits(['cerrar'])
             <p>Jugador O: {{ socketStore.partida.O ? socketStore.partida.O.nombre : 'libre' }}</p>
             <button @click="socketStore.sentarse()">Jugar</button>
 
-            <p>Turno de: {{ socketStore.partida.turno }}</p>
-
+            <h3 v-if="socketStore.partida.ganador === 'empate'">¡Empate!</h3>
+            <h3 v-else-if="socketStore.partida.ganador">
+                🏆 ¡Ha ganado {{ socketStore.partida[socketStore.partida.ganador].nombre }}!
+                ({{ socketStore.partida.ganador }})
+            </h3>
+            <p v-else>Turno de: {{ socketStore.partida.turno }}</p>
             <div class="tablero">
-                <button
-                    v-for="(ficha, i) in socketStore.partida.tablero"
-                    :key="i"
-                    class="casilla"
-                    @click="socketStore.jugar(i)"
-                >
+                <button v-for="(ficha, i) in socketStore.partida.tablero" :key="i" class="casilla"
+                    @click="socketStore.jugar(i)">
                     {{ ficha }}
                 </button>
             </div>

@@ -130,6 +130,7 @@ io.on('connection', (socket) => {
 
         const partida = getPartida(user.sala);
         if (!partida.X || !partida.O) return; // faltan jugadores
+                if (partida.ganador) return; // la partida ya ha terminado
 
         // comprobar que es mi turno
         const jugador = partida[partida.turno];
@@ -142,11 +143,22 @@ io.on('connection', (socket) => {
         // poner mi ficha
         partida.tablero[casilla] = partida.turno;
 
-        // cambiar el turno
-        if (partida.turno === 'X') {
-            partida.turno = 'O';
+                const linea = buscarLinea(partida.tablero);
+
+        if (linea) {
+            // he ganado
+            partida.ganador = partida.turno;
+            partida.linea = linea;
+        } else if (!partida.tablero.includes('')) {
+            // no quedan huecos
+            partida.ganador = 'empate';
         } else {
-            partida.turno = 'X';
+            // la partida sigue: cambiar el turno
+            if (partida.turno === 'X') {
+                partida.turno = 'O';
+            } else {
+                partida.turno = 'X';
+            }
         }
 
         sendPartida(user.sala);
