@@ -21,9 +21,36 @@ const partidas = {}; // una partida por cada sala
 // devuelve la partida de una sala (si no existe, la crea)
 function getPartida(sala) {
     if (!partidas[sala]) {
-        partidas[sala] = { X: null, O: null };
+        partidas[sala] = {
+            X: null,
+            O: null,
+            tablero: ['', '', '', '', '', '', '', '', ''],
+            turno: 'X', // empieza X
+            ganador: null, // después será 'X', 'O' o 'empate'
+            linea: null    // las 3 casillas ganadoras
+        };
     }
     return partidas[sala];
+}
+// todas las formas de hacer 3 en raya
+const lineasGanadoras = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8], // horizontales
+    [0, 3, 6], [1, 4, 7], [2, 5, 8], // verticales
+    [0, 4, 8], [2, 4, 6]             // diagonales
+];
+
+// devuelve la línea ganadora, o null si no hay
+function buscarLinea(tablero) {
+    for (const linea of lineasGanadoras) {
+        const a = tablero[linea[0]];
+        const b = tablero[linea[1]];
+        const c = tablero[linea[2]];
+
+        if (a !== '' && a === b && b === c) {
+            return linea;
+        }
+    }
+    return null;
 }
 
 // enviar la partida a todos los de la sala
@@ -64,7 +91,7 @@ io.on('connection', (socket) => {
         user.sala = sala;
         console.log(user.name + ' ha entrado en ' + sala);
         sendUsers();
-        sendPartida(sala); 
+        sendPartida(sala);
     });
 
     socket.on('mensaje', (texto) => {
@@ -97,11 +124,39 @@ io.on('connection', (socket) => {
         sendPartida(user.sala);
     });
 
+    socket.on('jugar', (casilla) => {
+        const user = users[socket.id];
+        if (!user || !user.sala) return;
+
+        const partida = getPartida(user.sala);
+        if (!partida.X || !partida.O) return; // faltan jugadores
+
+        // comprobar que es mi turno
+        const jugador = partida[partida.turno];
+        if (jugador.id !== socket.id) return;
+
+        // comprobar que la casilla existe y está vacía
+        if (![0, 1, 2, 3, 4, 5, 6, 7, 8].includes(casilla)) return;
+        if (partida.tablero[casilla] !== '') return;
+
+        // poner mi ficha
+        partida.tablero[casilla] = partida.turno;
+
+        // cambiar el turno
+        if (partida.turno === 'X') {
+            partida.turno = 'O';
+        } else {
+            partida.turno = 'X';
+        }
+
+        sendPartida(user.sala);
+    });
+
     socket.on('disconnect', () => {
         const user = users[socket.id];
         if (user && user.sala) {
             dejarPartida(socket.id, user.sala);
-        }      
+        }
         delete users[socket.id];
         sendUsers();
     });

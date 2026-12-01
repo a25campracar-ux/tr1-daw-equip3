@@ -46,10 +46,14 @@ export const useSocketStore = defineStore('socket', () => {
         if (texto.trim() === '') return;
         socket.emit('mensaje', texto);
     }
-    
+
     function sentarse() {
         socket.emit('sentarse');
     }
 
-    return { users, sala, mensajes, partida, join, joinSala, enviarMensaje, sentarse };
+    function jugar(casilla) {
+        socket.emit('jugar', casilla);
+    }
+
+    return { users, sala, mensajes, partida, join, joinSala, enviarMensaje, sentarse, jugar };
 });

@@ -2,9 +2,11 @@
 // Vista SOLO para probar las salas de Socket.IO (se puede borrar más adelante)
 import { ref } from 'vue'
 import { useSocketStore } from '../stores/socketStore'
+import TresEnRaya from '../components/TresEnRaya.vue'
 
 const socketStore = useSocketStore()
 const nombre = ref('')
+const abierto = ref(false) // si se ve el pop-up o no
 
 function entrar() {
     if (nombre.value.trim() === '') return
@@ -39,12 +41,8 @@ function enviar() {
         </ul>
 
         <div v-if="socketStore.sala">
-            <div v-if="socketStore.partida">
-                <h2>3 en raya</h2>
-                <p>Jugador X: {{ socketStore.partida.X ? socketStore.partida.X.nombre : 'libre' }}</p>
-                <p>Jugador O: {{ socketStore.partida.O ? socketStore.partida.O.nombre : 'libre' }}</p>
-                <button @click="socketStore.sentarse()">Jugar</button>
-            </div>
+            <button @click="abierto = true">Abrir 3 en raya</button>
+            <TresEnRaya v-if="abierto" @cerrar="abierto = false" />
             <h2>Chat de {{ socketStore.sala }}</h2>
             <ul>
                 <li v-for="(msg, i) in socketStore.mensajes" :key="i">
