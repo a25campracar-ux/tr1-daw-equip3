@@ -58,6 +58,10 @@ export class ArcadeScene extends Phaser.Scene {
         const capaObj = map.createLayer('obj', tilesets, 0, 0);
         const capaObj1 = map.createLayer('obj1', tilesets, 0, 0);
         const capaObj2 = map.createLayer('obj2', tilesets, 0, 0);
+        const capaLamps = map.createLayer('lamps', tilesets, 0 , 0);
+        const capaObj3 = map.createLayer('obj3', tilesets, 0 , 0);
+        capaLamps.setDepth(2); //para que las lamparas se vean por encima de george
+        capaObj3.setDepth(2);
 
         // Colisiones
         capaParets?.setCollisionByProperty({ Collides: true });
@@ -90,6 +94,7 @@ export class ArcadeScene extends Phaser.Scene {
 
         // Leemos la capa de objetos de Tiled
         const capaObjectes = map.getObjectLayer('Objectes');
+        const capaSpawn = map.getObjectLayer('Spawn');
         const elementsDetectats = [];
 
         capaObjectes?.objects.forEach((obj) => {
@@ -98,33 +103,6 @@ export class ArcadeScene extends Phaser.Scene {
             // Calculamos el centro del objeto
             const cx = obj.x + (obj.width || 0) / 2;
             const cy = obj.y + (obj.height || 0) / 2;
-
-            // Spawn del jugador
-            if (propiedades.spawn === 'spawn') {
-                this.jugador = this.physics.add.sprite(cx, cy, 'george', 0);
-
-                this.jugador.body.setSize(16, 12);
-                this.jugador.body.setOffset(16, 32);
-
-                this.jugador.setCollideWorldBounds(true);
-
-                // Colisiones del jugador
-                capesCollisio.forEach((capa) => {
-                    if (capa) {
-                        this.physics.add.collider(this.jugador, capa);
-                    }
-                });
-
-                // Camara
-                this.cameras.main.setBounds(
-                    0,
-                    0,
-                    map.widthInPixels,
-                    map.heightInPixels
-                );
-
-                this.cameras.main.startFollow(this.jugador);
-            }
 
             // Zonas del mapa
             if (propiedades.tipus === 'zona') {
@@ -147,7 +125,7 @@ export class ArcadeScene extends Phaser.Scene {
                     obj.height,
                     0x10b981,
                     0.18
-                ).setStrokeStyle(1.5, 0x10b981);
+                ).setStrokeStyle(1.5, 0x10b981).setDepth(3);
 
                 this.add.text(
                     cx,
@@ -157,7 +135,7 @@ export class ArcadeScene extends Phaser.Scene {
                         fontSize: '11px',
                         color: '#a7f3d0'
                     }
-                ).setOrigin(0.5);
+                ).setOrigin(0.5).setDepth(3);
 
                 elementsDetectats.push({
                     tipus: 'Zona',
@@ -169,12 +147,14 @@ export class ArcadeScene extends Phaser.Scene {
             // Pantallas
             if (propiedades.tipus === 'pantalla') {
                 this.add.rectangle(
-                    cx,
-                    cy,
-                    28,
-                    20,
-                    0xf59e0b
-                ).setStrokeStyle(2, 0xffffff);
+                cx,
+                cy,
+                28,
+                20,
+                0xf59e0b
+                )
+                .setStrokeStyle(2, 0xffffff)
+                .setDepth(3);
 
                 this.add.text(
                     cx,
@@ -184,7 +164,7 @@ export class ArcadeScene extends Phaser.Scene {
                         fontSize: '12px',
                         color: '#fde68a'
                     }
-                ).setOrigin(0.5);
+                ).setOrigin(0.5).setDepth(3);
 
                 elementsDetectats.push({
                     tipus: 'pantalla',
@@ -193,20 +173,49 @@ export class ArcadeScene extends Phaser.Scene {
             }
         });
 
+        // Spawn del jugador
+        capaSpawn?.objects.forEach((obj) => {
+            const cx = obj.x + (obj.width || 0) / 2;
+            const cy = obj.y + (obj.height || 0) / 2;
+
+            this.jugador = this.physics.add.sprite(cx, cy, 'george', 0);
+            this.jugador.setDepth(1);
+
+            this.jugador.body.setSize(16, 12);
+            this.jugador.body.setOffset(16, 32);
+
+            this.jugador.setCollideWorldBounds(true);
+
+            // Colisiones
+            capesCollisio.forEach((capa) => {
+                if (capa) {
+                    this.physics.add.collider(this.jugador, capa);
+                }
+            });
+
+            // Camara
+            this.cameras.main.setBounds(
+                0,
+                0,
+                map.widthInPixels,
+                map.heightInPixels
+            );
+
+            this.cameras.main.startFollow(this.jugador);
+            this.cameras.main.setZoom(1.2);
+        });
+
         // Comprobamos que exista el jugador
         if (!this.jugador) {
             console.error('Error: no se ha encontrado el spawn del jugador');
             return;
         }
 
-        // Nombre del usuario (temporal)
-        this.nomUsuari = 'Patri';
-
         // Etiqueta encima del jugador
         this.etiqueta = this.add.text(
             this.jugador.x,
             this.jugador.y - 35,
-            this.nomUsuari,
+            this.username || 'Jugador',
             {
                 fontSize: '12px',
                 fontFamily: 'sans-serif',
