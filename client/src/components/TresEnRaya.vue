@@ -29,6 +29,9 @@ const emit = defineEmits(['cerrar'])
                     @click="socketStore.jugar(i)">
                     {{ ficha }}
                 </button>
+                <div v-if="socketStore.partida.linea" class="raya"
+                    :class="'raya-' + socketStore.partida.linea.join('')">
+                </div>
             </div>
         </div>
     </div>
@@ -60,11 +63,77 @@ const emit = defineEmits(['cerrar'])
     grid-template-columns: repeat(3, 80px);
     gap: 5px;
     justify-content: center;
+    position: relative;
+    width: 250px;
+    margin: 0 auto;
 }
 
 .casilla {
     height: 80px;
     font-size: 40px;
     cursor: pointer;
+}
+
+.raya {
+    position: absolute;
+    background-color: yellow;
+}
+
+/* horizontales */
+.raya-012,
+.raya-345,
+.raya-678 {
+    width: 250px;
+    height: 6px;
+    left: 0;
+}
+
+.raya-012 {
+    top: 37px;
+}
+
+.raya-345 {
+    top: 122px;
+}
+
+.raya-678 {
+    top: 207px;
+}
+
+/* verticales */
+.raya-036,
+.raya-147,
+.raya-258 {
+    width: 6px;
+    height: 250px;
+    top: 0;
+}
+
+.raya-036 {
+    left: 37px;
+}
+
+.raya-147 {
+    left: 122px;
+}
+
+.raya-258 {
+    left: 207px;
+}
+
+.raya-048,
+.raya-246 {
+    width: 330px;
+    height: 6px;
+    left: -40px;
+    top: 122px;
+}
+
+.raya-048 {
+    transform: rotate(45deg);
+}
+
+.raya-246 {
+    transform: rotate(-45deg);
 }
 </style>
