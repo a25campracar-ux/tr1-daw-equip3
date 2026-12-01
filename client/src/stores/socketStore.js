@@ -55,5 +55,9 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('jugar', casilla);
     }
 
-    return { users, sala, mensajes, partida, join, joinSala, enviarMensaje, sentarse, jugar };
+    function reiniciar() {
+        socket.emit('reiniciar');
+    }
+
+    return { users, sala, mensajes, partida, join, joinSala, enviarMensaje, sentarse, jugar, reiniciar };
 });

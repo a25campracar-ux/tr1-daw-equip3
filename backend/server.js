@@ -58,11 +58,27 @@ function sendPartida(sala) {
     io.to(sala).emit('partida', getPartida(sala));
 }
 
+// dejar la partida lista para empezar de nuevo
+function reiniciarPartida(partida) {
+    partida.tablero = ['', '', '', '', '', '', '', '', ''];
+    partida.turno = 'X';
+    partida.ganador = null;
+    partida.linea = null;
+}
+
 // dejar libre el sitio de un jugador
 function dejarPartida(id, sala) {
     const partida = getPartida(sala);
-    if (partida.X && partida.X.id === id) partida.X = null;
-    if (partida.O && partida.O.id === id) partida.O = null;
+
+    if (partida.X && partida.X.id === id) {
+        partida.X = null;
+        reiniciarPartida(partida);
+    }
+    if (partida.O && partida.O.id === id) {
+        partida.O = null;
+        reiniciarPartida(partida);
+    }
+
     sendPartida(sala);
 }
 
@@ -130,7 +146,7 @@ io.on('connection', (socket) => {
 
         const partida = getPartida(user.sala);
         if (!partida.X || !partida.O) return; // faltan jugadores
-                if (partida.ganador) return; // la partida ya ha terminado
+        if (partida.ganador) return; // la partida ya ha terminado
 
         // comprobar que es mi turno
         const jugador = partida[partida.turno];
@@ -143,7 +159,7 @@ io.on('connection', (socket) => {
         // poner mi ficha
         partida.tablero[casilla] = partida.turno;
 
-                const linea = buscarLinea(partida.tablero);
+        const linea = buscarLinea(partida.tablero);
 
         if (linea) {
             // he ganado
@@ -161,6 +177,22 @@ io.on('connection', (socket) => {
             }
         }
 
+        sendPartida(user.sala);
+    });
+
+    socket.on('reiniciar', () => {
+        const user = users[socket.id];
+        if (!user || !user.sala) return;
+
+        const partida = getPartida(user.sala);
+        if (!partida.ganador) return; // solo si la partida ha terminado
+
+        // solo pueden reiniciar los jugadores
+        const soyX = partida.X && partida.X.id === socket.id;
+        const soyO = partida.O && partida.O.id === socket.id;
+        if (!soyX && !soyO) return;
+
+        reiniciarPartida(partida);
         sendPartida(user.sala);
     });
 

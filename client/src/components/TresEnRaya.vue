@@ -21,6 +21,9 @@ const emit = defineEmits(['cerrar'])
                 ({{ socketStore.partida.ganador }})
             </h3>
             <p v-else>Turno de: {{ socketStore.partida.turno }}</p>
+            <button v-if="socketStore.partida.ganador" @click="socketStore.reiniciar()">
+                Reiniciar partida
+            </button>
             <div class="tablero">
                 <button v-for="(ficha, i) in socketStore.partida.tablero" :key="i" class="casilla"
                     @click="socketStore.jugar(i)">
