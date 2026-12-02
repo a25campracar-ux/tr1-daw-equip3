@@ -1,6 +1,6 @@
 const { DatabaseSync } = require('node:sqlite');
 
-const db = new DatabaseSync(__dirname + '/arcadia.db');
+const db = new DatabaseSync(__dirname + '/data/arcadia.db');
 
 db.exec('CREATE TABLE IF NOT EXISTS usuario (id INTEGER PRIMARY KEY, nombre TEXT UNIQUE)');
 
