@@ -1,6 +1,7 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
+const { buscarUsuario } = require('./db');
 
 const app = express();
 const server = http.createServer(app);
@@ -23,6 +24,7 @@ io.on('connection', (socket) => {
         if (typeof name !== 'string' || name.trim() === '') return;
         users[socket.id] = { name: name.trim(), sala: null };
         sendUsers();
+        buscarUsuario(name.trim()); // guardar el usuario en la base de datos
     });
 
     socket.on('joinSala', (sala) => {
