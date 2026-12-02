@@ -118,25 +118,6 @@ export class ArcadeScene extends Phaser.Scene {
                     rect
                 });
 
-                this.add.rectangle(
-                    cx,
-                    cy,
-                    obj.width,
-                    obj.height,
-                    0x10b981,
-                    0.18
-                ).setStrokeStyle(1.5, 0x10b981).setDepth(3);
-
-                this.add.text(
-                    cx,
-                    obj.y + 12,
-                    propiedades.nomSala || 'Sala',
-                    {
-                        fontSize: '11px',
-                        color: '#a7f3d0'
-                    }
-                ).setOrigin(0.5).setDepth(3);
-
                 elementsDetectats.push({
                     tipus: 'Zona',
                     nom: propiedades.nomSala || 'Sense nom',
@@ -146,26 +127,7 @@ export class ArcadeScene extends Phaser.Scene {
 
             // Pantallas
             if (propiedades.tipus === 'pantalla') {
-                this.add.rectangle(
-                cx,
-                cy,
-                28,
-                20,
-                0xf59e0b
-                )
-                .setStrokeStyle(2, 0xffffff)
-                .setDepth(3);
-
-                this.add.text(
-                    cx,
-                    cy - 18,
-                    propiedades.titol || 'Pantalla',
-                    {
-                        fontSize: '12px',
-                        color: '#fde68a'
-                    }
-                ).setOrigin(0.5).setDepth(3);
-
+            
                 elementsDetectats.push({
                     tipus: 'pantalla',
                     nom: propiedades.titol || 'Pantalla'
@@ -202,7 +164,7 @@ export class ArcadeScene extends Phaser.Scene {
             );
 
             this.cameras.main.startFollow(this.jugador);
-            this.cameras.main.setZoom(1.2);
+            this.cameras.main.setZoom(1.5);
         });
 
         // Comprobamos que exista el jugador

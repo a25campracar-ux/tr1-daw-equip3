@@ -7,6 +7,7 @@ import Button from 'primevue/button'
 
 const visible = ref(false)
 
+const zonaActiva = ref(null);
 const router = useRouter()
 const userStore = useUserStore()
 const props = defineProps({
@@ -51,7 +52,13 @@ function abandonarSala() {
 
                 <!-- Mapa a la izquierda -->
                 <section class="game-container">
-                    <PhaserCanvas :username="userStore.username" />
+                    <!-- Indicador de zona -->
+                    <div class="zona-indicador">
+                        <span class="zona-nombre">
+                            {{ zonaActiva?.nom }}
+                        </span>
+                    </div>
+                    <PhaserCanvas :username="userStore.username" @canvi-zona="zonaActiva = $event" />
                 </section>
 
                 <!-- Chat a la derecha (provisional) -->
@@ -118,21 +125,21 @@ function abandonarSala() {
 /* CONTENIDO GAME Y CHAT */
 .room-main {
     display: flex;
-    gap: 10px;
     width: 100%;
-    padding: 40px;
+    gap: 0px;
+    padding: 30px;
     box-sizing: border-box;
     flex: 1;
-    align-items: stretch;
 }
 
 /* MAPA */
 .game-container {
-    flex: 1;
+    flex: 55%;
     min-width: 0;
     display: flex;
     justify-content: center;
     align-items: center;
+    flex-direction: column;
 }
 
 /* CHAT */
@@ -146,8 +153,33 @@ function abandonarSala() {
     color: white;
     padding: 20px;
     min-height: 0;
-    margin-right: 50px;
+    max-height: 750px;
 }
+
+/* INDICADOR SALA */
+.zona-indicador {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+
+.zona-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #949cb8;
+}
+
+.zona-nombre {
+    font-size: 17px;
+    font-weight: 600;
+    color: #a7c2f3;
+}
+
 
 /* Responsive */
 @media (max-width: 1000px) {
