@@ -98,7 +98,10 @@ io.on('connection', (socket) => {
 
     socket.on('join', (name) => {
         if (typeof name !== 'string' || name.trim() === '') return;
-        users[socket.id] = { name: name.trim(), sala: null, maquina: null };
+        if (users[socket.id]) return; // ya había entrado
+
+        socket.join('lobby');
+        users[socket.id] = { name: name.trim(), sala: 'lobby', maquina: null };
         sendUsers();
     });
 
