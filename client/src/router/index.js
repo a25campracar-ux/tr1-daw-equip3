@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
-import PruebaView from '../views/PruebaView.vue'
+import LobbiesView from '../views/LobbiesView.vue'
+import RoomView from '../views/RoomView.vue'
 
 const routes = [
   {
@@ -8,10 +9,16 @@ const routes = [
     name: 'login',
     component: LoginView
   },
+
   {
-    path: '/prueba',
-    name: 'prueba',
-    component: PruebaView
+    path: '/lobbies',
+    name: 'lobbies',
+    component: LobbiesView
+  },
+  {
+    path: '/room',
+    name: 'room',
+    component: RoomView
   }
 ]
 
