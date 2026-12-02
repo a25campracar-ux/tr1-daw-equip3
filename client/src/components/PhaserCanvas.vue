@@ -30,7 +30,7 @@
                 arcade: { gravity: { y: 0 } }
             },
             parent: contenidor.value,
-            scene: [ArcadeScene]
+            scene: [arcadeScene]
         });
         game.events.on('canvi-zona', (zona) => emit('canviZona', zona));
     });

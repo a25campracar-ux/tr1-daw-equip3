@@ -4,6 +4,7 @@ import { useUserStore } from '../stores/userStore'
 import PhaserCanvas from '../components/PhaserCanvas.vue'
 import { ref } from 'vue'
 import Button from 'primevue/button'
+import Drawer from 'primevue/drawer'
 
 const visible = ref(false)
 
@@ -18,6 +19,10 @@ function abandonarSala() {
     router.push('/lobbies')
 }
 
+function logout(){
+    userStore.username = '';
+    router.push('/');
+}
 
 </script>
 
@@ -32,20 +37,51 @@ function abandonarSala() {
                 </div>
                 <div class="room-nav-center">
                     <h2>Retro Gamers</h2>
-                    <!--<h2>{{ nombreSala }}</h2>-->
+                    <!-- ES DE PRUEBA <h2>{{ nombreSala }}</h2>-->
                 </div>
 
                 <!-- Derecha -->
                 <div class="room-nav-right">
                     <div class="room-user">
                         <i class="pi pi-user"></i>
-                        <span>Patri</span>
-                        <!--<h2>{{ userStore.username }}</h2>-->
-                    </div>
+                        <span>{{ userStore.username }}</span>
+                     </div>
 
-                    <Button icon="pi pi-bars" @click="visible = true" />
+                    <Button icon="pi pi-bars" class="menu-button" @click="visible = true" />
                 </div>
             </nav>
+            
+            <!-- Menu -->
+            <Drawer v-model:visible="visible" position="right">
+                <template #header>
+                    <h2>Menú</h2>
+                </template>
+
+                <div class="drawer-content">
+                    <!-- 
+                        - Logout 
+                        - Usuarios conectados
+                        - Abandonar sala
+                    -->
+                    <Button
+                        icon="pi pi-sign-out"
+                        label="Cerrar sesión"
+                        class="logout-button"
+                        @click="logout"
+                    />
+
+                    <div class="users-connected">
+                        
+                    </div>
+
+                    <Button 
+                        icon="pi pi-reply"
+                        label="Abandonar sala"
+                        class="exit-button"
+                        @click="abandonarSala"
+                    />
+                </div>
+            </Drawer>
 
             <!-- Contenido de la sala -->
             <section class="room-main">
@@ -180,6 +216,57 @@ function abandonarSala() {
     color: #a7c2f3;
 }
 
+/* MENU DRAWER */
+:global(.p-drawer) {
+    background-color: #15112e !important;
+    color: white !important;
+    border: 1px solid #392078 !important;
+}
+
+:global(.p-drawer-header) {
+    background-color: #15112e !important;
+    color: white !important;
+}
+
+:global(.p-drawer-content) {
+    background-color: #15112e !important;
+    color: white !important;
+}
+
+:global(.p-drawer-header h2) {
+    color: white;
+}
+
+:global(.p-drawer-content) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+:global(.drawer-content) {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+:global(.p-button) {
+    background-color: #392078 !important;
+    border-color: #392078 !important;
+    color: white !important;
+}
+
+:global(.p-button:hover) {
+    background-color: #5030a0 !important;
+    border-color: #5030a0 !important;
+}
+
+:deep(.logout-button),
+:deep(.exit-button) {
+    font-size: 12px;
+    padding: 8px 10px;
+}
 
 /* Responsive */
 @media (max-width: 1000px) {
