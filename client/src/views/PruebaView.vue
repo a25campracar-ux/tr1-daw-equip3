@@ -2,6 +2,7 @@
 // Vista SOLO para probar las salas de Socket.IO (se puede borrar más adelante)
 import { ref } from 'vue'
 import { useSocketStore } from '../stores/socketStore'
+import TresEnRaya from '../components/TresEnRaya.vue'
 
 const socketStore = useSocketStore()
 const nombre = ref('')
@@ -39,6 +40,10 @@ function enviar() {
         </ul>
 
         <div v-if="socketStore.sala">
+            <!-- estos botones hacen de máquinas hasta que esté el mapa -->
+            <button @click="socketStore.entrarMaquina('tresraya-1')">Máquina 1</button>
+            <button @click="socketStore.entrarMaquina('tresraya-2')">Máquina 2</button>
+            <TresEnRaya v-if="socketStore.maquina" @cerrar="socketStore.salirMaquina()" />
             <h2>Chat de {{ socketStore.sala }}</h2>
             <ul>
                 <li v-for="(msg, i) in socketStore.mensajes" :key="i">
