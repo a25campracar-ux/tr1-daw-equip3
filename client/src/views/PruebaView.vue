@@ -6,7 +6,6 @@ import TresEnRaya from '../components/TresEnRaya.vue'
 
 const socketStore = useSocketStore()
 const nombre = ref('')
-const abierto = ref(false) // si se ve el pop-up o no
 
 function entrar() {
     if (nombre.value.trim() === '') return
@@ -41,8 +40,10 @@ function enviar() {
         </ul>
 
         <div v-if="socketStore.sala">
-            <button @click="abierto = true">Abrir 3 en raya</button>
-            <TresEnRaya v-if="abierto" @cerrar="abierto = false" />
+            <!-- estos botones hacen de máquinas hasta que esté el mapa -->
+            <button @click="socketStore.entrarMaquina('tresraya-1')">Máquina 1</button>
+            <button @click="socketStore.entrarMaquina('tresraya-2')">Máquina 2</button>
+            <TresEnRaya v-if="socketStore.maquina" @cerrar="socketStore.salirMaquina()" />
             <h2>Chat de {{ socketStore.sala }}</h2>
             <ul>
                 <li v-for="(msg, i) in socketStore.mensajes" :key="i">

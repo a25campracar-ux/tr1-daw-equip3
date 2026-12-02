@@ -9,6 +9,7 @@ export const useSocketStore = defineStore('socket', () => {
     const sala = ref(null);
     const mensajes = ref([]);
     const partida = ref(null);
+    const maquina = ref(null);
 
     // el servidor me envía cómo está la partida
     socket.on('partida', (datos) => {
@@ -26,6 +27,11 @@ export const useSocketStore = defineStore('socket', () => {
                 mensajes.value = []; // he cambiado de sala: chat nuevo
             }
             sala.value = yo.sala;
+
+            maquina.value = yo.maquina;
+            if (!yo.maquina) {
+                partida.value = null; // ya no estoy en ninguna máquina
+            }
         }
     });
 
@@ -47,6 +53,15 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('mensaje', texto);
     }
 
+    function entrarMaquina(idMaquina) {
+        partida.value = null; // para no ver la partida de otra máquina
+        socket.emit('entrarMaquina', idMaquina);
+    }
+
+    function salirMaquina() {
+        socket.emit('salirMaquina');
+    }
+
     function sentarse() {
         socket.emit('sentarse');
     }
@@ -59,5 +74,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('reiniciar');
     }
 
-    return { users, sala, mensajes, partida, join, joinSala, enviarMensaje, sentarse, jugar, reiniciar };
+    return { users, sala, mensajes, partida, maquina, join, joinSala, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar };
 });

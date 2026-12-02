@@ -12,16 +12,16 @@ const io = new Server(server, {
 const users = {};
 
 function sendUsers() {
-    const lista = Object.entries(users).map(([id, u]) => ({ id, name: u.name, sala: u.sala }));
+    const lista = Object.entries(users).map(([id, u]) => ({ id, name: u.name, sala: u.sala, maquina: u.maquina }));
     io.emit('users', lista);
 }
 
-const partidas = {}; // una partida por cada sala
+const partidas = {}; // una partida por cada máquina
 
-// devuelve la partida de una sala (si no existe, la crea)
-function getPartida(sala) {
-    if (!partidas[sala]) {
-        partidas[sala] = {
+// devuelve la partida de una máquina (si no existe, la crea)
+function getPartida(maquina) {
+    if (!partidas[maquina]) {
+        partidas[maquina] = {
             X: null,
             O: null,
             tablero: ['', '', '', '', '', '', '', '', ''],
@@ -30,8 +30,9 @@ function getPartida(sala) {
             linea: null    // las 3 casillas ganadoras
         };
     }
-    return partidas[sala];
+    return partidas[maquina];
 }
+
 // todas las formas de hacer 3 en raya
 const lineasGanadoras = [
     [0, 1, 2], [3, 4, 5], [6, 7, 8], // horizontales
@@ -53,9 +54,10 @@ function buscarLinea(tablero) {
     return null;
 }
 
-// enviar la partida a todos los de la sala
-function sendPartida(sala) {
-    io.to(sala).emit('partida', getPartida(sala));
+// enviar la partida a todos los que están en la máquina
+// (la room empieza por 'maquina:' para no mezclarla con las salas)
+function sendPartida(maquina) {
+    io.to('maquina:' + maquina).emit('partida', getPartida(maquina));
 }
 
 // dejar la partida lista para empezar de nuevo
@@ -67,8 +69,8 @@ function reiniciarPartida(partida) {
 }
 
 // dejar libre el sitio de un jugador
-function dejarPartida(id, sala) {
-    const partida = getPartida(sala);
+function dejarPartida(id, maquina) {
+    const partida = getPartida(maquina);
 
     if (partida.X && partida.X.id === id) {
         partida.X = null;
@@ -79,7 +81,16 @@ function dejarPartida(id, sala) {
         reiniciarPartida(partida);
     }
 
-    sendPartida(sala);
+    sendPartida(maquina);
+}
+
+// sacar a un usuario de la máquina en la que está (si está en alguna)
+function salirDeMaquina(socket, user) {
+    if (!user.maquina) return;
+
+    socket.leave('maquina:' + user.maquina);
+    dejarPartida(socket.id, user.maquina);
+    user.maquina = null;
 }
 
 io.on('connection', (socket) => {
@@ -87,7 +98,7 @@ io.on('connection', (socket) => {
 
     socket.on('join', (name) => {
         if (typeof name !== 'string' || name.trim() === '') return;
-        users[socket.id] = { name: name.trim(), sala: null };
+        users[socket.id] = { name: name.trim(), sala: null, maquina: null };
         sendUsers();
     });
 
@@ -100,14 +111,35 @@ io.on('connection', (socket) => {
         // salir de la sala anterior
         if (user.sala) {
             socket.leave(user.sala);
-            dejarPartida(socket.id, user.sala);
+            salirDeMaquina(socket, user); // la máquina se queda en la sala anterior
         }
 
         socket.join(sala);
         user.sala = sala;
         console.log(user.name + ' ha entrado en ' + sala);
         sendUsers();
-        sendPartida(sala);
+    });
+
+    socket.on('entrarMaquina', (maquina) => {
+        const user = users[socket.id];
+        if (!user || !user.sala) return; // tiene que estar en una sala
+        if (typeof maquina !== 'string' || maquina === '') return;
+        if (user.maquina === maquina) return; // ya está en esa máquina
+
+        salirDeMaquina(socket, user); // por si estaba en otra
+
+        socket.join('maquina:' + maquina);
+        user.maquina = maquina;
+        sendUsers();
+        sendPartida(maquina);
+    });
+
+    socket.on('salirMaquina', () => {
+        const user = users[socket.id];
+        if (!user) return;
+
+        salirDeMaquina(socket, user);
+        sendUsers();
     });
 
     socket.on('mensaje', (texto) => {
@@ -125,9 +157,9 @@ io.on('connection', (socket) => {
 
     socket.on('sentarse', () => {
         const user = users[socket.id];
-        if (!user || !user.sala) return; // tiene que estar en una sala
+        if (!user || !user.maquina) return; // tiene que estar en una máquina
 
-        const partida = getPartida(user.sala);
+        const partida = getPartida(user.maquina);
         if (partida.X && partida.X.id === socket.id) return; // ya soy X
         if (partida.O && partida.O.id === socket.id) return; // ya soy O
 
@@ -137,14 +169,14 @@ io.on('connection', (socket) => {
         } else if (!partida.O) {
             partida.O = jugador;
         }
-        sendPartida(user.sala);
+        sendPartida(user.maquina);
     });
 
     socket.on('jugar', (casilla) => {
         const user = users[socket.id];
-        if (!user || !user.sala) return;
+        if (!user || !user.maquina) return;
 
-        const partida = getPartida(user.sala);
+        const partida = getPartida(user.maquina);
         if (!partida.X || !partida.O) return; // faltan jugadores
         if (partida.ganador) return; // la partida ya ha terminado
 
@@ -177,14 +209,14 @@ io.on('connection', (socket) => {
             }
         }
 
-        sendPartida(user.sala);
+        sendPartida(user.maquina);
     });
 
     socket.on('reiniciar', () => {
         const user = users[socket.id];
-        if (!user || !user.sala) return;
+        if (!user || !user.maquina) return;
 
-        const partida = getPartida(user.sala);
+        const partida = getPartida(user.maquina);
         if (!partida.ganador) return; // solo si la partida ha terminado
 
         // solo pueden reiniciar los jugadores
@@ -193,13 +225,13 @@ io.on('connection', (socket) => {
         if (!soyX && !soyO) return;
 
         reiniciarPartida(partida);
-        sendPartida(user.sala);
+        sendPartida(user.maquina);
     });
 
     socket.on('disconnect', () => {
         const user = users[socket.id];
-        if (user && user.sala) {
-            dejarPartida(socket.id, user.sala);
+        if (user) {
+            salirDeMaquina(socket, user);
         }
         delete users[socket.id];
         sendUsers();
