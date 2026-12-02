@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const { buscarUsuario } = require('./db');
+const { guardarPuntos, verPuntos } = require('./puntos');
 
 const app = express();
 const server = http.createServer(app);
@@ -25,6 +26,14 @@ io.on('connection', (socket) => {
         users[socket.id] = { name: name.trim(), sala: null };
         sendUsers();
         buscarUsuario(name.trim()); // guardar el usuario en la base de datos
+    });
+
+    // enviar al jugador sus puntos de la sala actual
+    socket.on('misPuntos', () => {
+        const user = users[socket.id];
+        if (!user || !user.sala) return; // tiene que estar en una sala
+
+        socket.emit('misPuntos', verPuntos(user.name, user.sala));
     });
 
     socket.on('joinSala', (sala) => {
