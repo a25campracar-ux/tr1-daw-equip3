@@ -22,13 +22,12 @@
 
         game = new Phaser.Game({
             type: Phaser.AUTO,
-            width: 640, height: 480,
+            width: 840, height: 600,
             backgroundColor: '#0f172a',
             pixelArt: true,             
             physics: {
                 default: 'arcade',
-                arcade: { gravity: { y: 0 }, debug: true }
-                
+                arcade: { gravity: { y: 0 } }
             },
             parent: contenidor.value,
             scene: [ArcadeScene]
