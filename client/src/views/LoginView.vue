@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 import { useSocketStore } from '../stores/socketStore'
-
+import BrandHeader from '../components/BrandHeader.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
