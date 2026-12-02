@@ -29,7 +29,7 @@
             10, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 10, 29, 35, 36, 36, 35, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
             10, 10, 10, 9, 10, 9, 10, 10, 10, 10, 10, 10, 29, 35, 35, 35, 35, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
             10, 10, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 29, 29, 29, 29, 29, 29, 29, 38, 38, 38, 38, 29, 29, 29, 29, 29, 29, 29,
-            10, 10, 10, 10, 10, 9, 10, 10, 9, 10, 9, 27, 29, 36, 29, 29, 29, 29, 29, 38, 38, 38, 38, 29, 29, 29, 29, 29, 29, 29,
+            10, 10, 10, 10, 10, 9, 10, 10, 9, 10, 9, 10, 29, 36, 29, 29, 29, 29, 29, 38, 38, 38, 38, 29, 29, 29, 29, 29, 29, 29,
             10, 10, 10, 10, 9, 10, 10, 9, 10, 10, 10, 10, 29, 36, 36, 36, 36, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
             10, 10, 10, 9, 10, 10, 10, 10, 10, 10, 10, 10, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29,
             10, 9, 10, 10, 10, 10, 9, 10, 10, 9, 10, 10, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29],
@@ -490,7 +490,7 @@
          "name":"Objectes",
          "objects":[
                 {
-                 "height":352,
+                 "height":368,
                  "id":16,
                  "name":"",
                  "opacity":1,
@@ -508,12 +508,12 @@
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":352,
-                 "x":15.3333,
+                 "width":364.666666666667,
+                 "x":7.3333,
                  "y":15.3333
                 }, 
                 {
-                 "height":352.667,
+                 "height":369.333666666667,
                  "id":17,
                  "name":"",
                  "opacity":1,
@@ -536,55 +536,7 @@
                  "y":14.6667
                 }, 
                 {
-                 "height":0,
-                 "id":18,
-                 "name":"",
-                 "opacity":1,
-                 "polygon":[
-                        {
-                         "x":0,
-                         "y":0
-                        }, 
-                        {
-                         "x":351.333,
-                         "y":-0.666667
-                        }, 
-                        {
-                         "x":354,
-                         "y":-270.667
-                        }, 
-                        {
-                         "x":560.667,
-                         "y":-271.333
-                        }, 
-                        {
-                         "x":562.667,
-                         "y":286
-                        }, 
-                        {
-                         "x":3.33333,
-                         "y":287.333
-                        }],
-                 "properties":[
-                        {
-                         "name":"nomSala",
-                         "type":"string",
-                         "value":"Sala Billars"
-                        }, 
-                        {
-                         "name":"tipus",
-                         "type":"string",
-                         "value":"zona"
-                        }],
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":0,
-                 "x":382,
-                 "y":656
-                }, 
-                {
-                 "height":288,
+                 "height":238.916666666667,
                  "id":19,
                  "name":"",
                  "opacity":1,
@@ -602,21 +554,9 @@
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":350,
+                 "width":354,
                  "x":16,
-                 "y":655.333
-                }, 
-                {
-                 "height":0,
-                 "id":20,
-                 "name":"",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":0,
-                 "x":-178.667,
-                 "y":350
+                 "y":704.416333333333
                 }, 
                 {
                  "height":17,
@@ -671,6 +611,98 @@
                  "width":30,
                  "x":294,
                  "y":660
+                }, 
+                {
+                 "height":324.166666666667,
+                 "id":24,
+                 "name":"",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"nomSala",
+                         "type":"string",
+                         "value":"Pasillo Central"
+                        }, 
+                        {
+                         "name":"tipus",
+                         "type":"string",
+                         "value":"zona"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":721.833,
+                 "x":16.8333,
+                 "y":382.000333333333
+                }, 
+                {
+                 "height":246.666666666667,
+                 "id":27,
+                 "name":"",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"nomSala",
+                         "type":"string",
+                         "value":"Sala Billares"
+                        }, 
+                        {
+                         "name":"tipus",
+                         "type":"string",
+                         "value":"zona"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":569.333333333333,
+                 "x":378.666666666667,
+                 "y":701.333333333333
+                }, 
+                {
+                 "height":317.333333333333,
+                 "id":28,
+                 "name":"",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"nomSala",
+                         "type":"string",
+                         "value":"zonaDescans"
+                        }, 
+                        {
+                         "name":"tipus",
+                         "type":"string",
+                         "value":"zona"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":210.666666666667,
+                 "x":737.333333333333,
+                 "y":386.666666666667
+                }, 
+                {
+                 "height":60,
+                 "id":30,
+                 "name":"",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"nomSala",
+                         "type":"string",
+                         "value":"Entrada"
+                        }, 
+                        {
+                         "name":"tipus",
+                         "type":"string",
+                         "value":"zona"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":15,
+                 "x":1,
+                 "y":482
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -679,7 +711,7 @@
          "y":0
         }],
  "nextlayerid":19,
- "nextobjectid":24,
+ "nextobjectid":32,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",
@@ -831,8 +863,8 @@
                              "rotation":0,
                              "type":"",
                              "visible":true,
-                             "width":27.5242472714043,
-                             "x":-4.204545,
+                             "width":27.5242,
+                             "x":-4.20454,
                              "y":-2.72727
                             }],
                      "opacity":1,
@@ -879,8 +911,8 @@
                              "rotation":0,
                              "type":"",
                              "visible":true,
-                             "width":18.2418142129517,
-                             "x":14.5763857870483,
+                             "width":18.2418,
+                             "x":14.5764,
                              "y":-0.818182
                             }],
                      "opacity":1,
@@ -936,7 +968,7 @@
                              "rotation":0,
                              "type":"",
                              "visible":true,
-                             "width":18.5389811544992,
+                             "width":18.539,
                              "x":-0.636364,
                              "y":-0.545455
                             }],
@@ -1032,12 +1064,12 @@
                              "rotation":0,
                              "type":"",
                              "visible":true,
-                             "width":18.6564543778802,
+                             "width":18.6565,
                              "x":-1,
                              "y":-0.545455
                             }, 
                             {
-                             "height":19.6697409895707,
+                             "height":19.6697,
                              "id":2,
                              "name":"",
                              "opacity":1,
@@ -1052,7 +1084,7 @@
                              "visible":true,
                              "width":18.0909,
                              "x":15.2727,
-                             "y":14.4211590104293
+                             "y":14.4212
                             }],
                      "opacity":1,
                      "type":"objectgroup",
@@ -1076,7 +1108,7 @@
                      "name":"",
                      "objects":[
                             {
-                             "height":18.5256945428086,
+                             "height":18.5257,
                              "id":1,
                              "name":"",
                              "opacity":1,
@@ -1091,7 +1123,7 @@
                              "visible":true,
                              "width":33.9091,
                              "x":-0.818182,
-                             "y":14.2925054571914
+                             "y":14.2925
                             }],
                      "opacity":1,
                      "type":"objectgroup",
@@ -1115,7 +1147,7 @@
                      "name":"",
                      "objects":[
                             {
-                             "height":17.9446472714043,
+                             "height":17.9446,
                              "id":1,
                              "name":"",
                              "opacity":1,
@@ -1130,7 +1162,7 @@
                              "visible":true,
                              "width":33.8182,
                              "x":-0.636364,
-                             "y":14.6007527285957
+                             "y":14.6008
                             }],
                      "opacity":1,
                      "type":"objectgroup",
@@ -1154,7 +1186,7 @@
                      "name":"",
                      "objects":[
                             {
-                             "height":20.1731748726655,
+                             "height":20.1732,
                              "id":1,
                              "name":"",
                              "opacity":1,
@@ -1169,7 +1201,7 @@
                              "visible":true,
                              "width":33.9091,
                              "x":-0.636364,
-                             "y":13.6450251273345
+                             "y":13.645
                             }],
                      "opacity":1,
                      "type":"objectgroup",
