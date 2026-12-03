@@ -1,0 +1,307 @@
+.room-page {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #0c0a27;
+}
+
+.room-card {
+    width: 100%;
+    min-height: 100vh;
+    box-sizing: border-box;
+    background-color: #0c0a27;
+    display: flex;
+    flex-direction: column;
+}
+
+/* NAV */
+.room-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 25px;
+    background-color: #392078;
+}
+
+.room-nav-center {
+    text-align: center;
+}
+
+.room-nav-right {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.room-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+}
+
+.room-user i {
+    font-size: 14px;
+}
+
+/* CONTENIDO GAME Y CHAT */
+.room-main {
+    display: flex;
+    width: 100%;
+    gap: 0px;
+    padding: 30px;
+    box-sizing: border-box;
+    flex: 1;
+}
+
+/* MAPA */
+.game-container {
+    flex: 55%;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+/* CHAT */
+.chat-container {
+    flex: 0 0 25%;
+    min-width: 0;
+    box-sizing: border-box;
+    background-color: #15112e;
+    border: 1px solid #392078;
+    border-radius: 8px;
+    color: white;
+    padding: 20px;
+    min-height: 0;
+    max-height: 750px;
+}
+
+/* INDICADOR SALA */
+.zona-indicador {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+
+.zona-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #949cb8;
+}
+
+.zona-nombre {
+    font-size: 17px;
+    font-weight: 600;
+    color: #a7c2f3;
+}
+
+/* DRAWER */
+.menu-button {
+    background-color: #392078 !important;
+    border: 1px solid #392078 !important;
+    color: white !important;
+}
+
+.menu-button:hover {
+    background-color: #5030a0 !important;
+    border-color: #5030a0 !important;
+}
+
+.p-drawer {
+    background-color: #15112e !important;
+    color: white !important;
+    border: 1px solid #392078 !important;
+}
+
+.p-drawer-header,
+.p-drawer-content {
+    background-color: #15112e !important;
+    color: white !important;
+}
+
+.p-drawer-header {
+    border-bottom: 1px solid #392078;
+}
+
+/* BOTONES DEL DRAWER */
+.p-drawer .p-button:not(.p-drawer-close-button) {
+    background-color: #392078 !important;
+    border: 1px solid #392078 !important;
+    color: white !important;
+}
+
+.p-drawer .p-button:not(.p-drawer-close-button):hover {
+    background-color: #5030a0 !important;
+    border-color: #5030a0 !important;
+}
+
+/* BOTÓN X PARA CERRAR EL DRAWER */
+.p-drawer .p-drawer-close-button {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: white !important;
+}
+
+.p-drawer .p-drawer-close-button:hover {
+    background-color: #392078 !important;
+    color: white !important;
+}
+
+/* CONTENIDO DEL DRAWER */
+.p-drawer-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.drawer-content {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 15px;
+}
+
+/* USUARIOS CONECTADOS */
+.users-connected {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+}
+
+.users-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.users-title h3 {
+    font-size: 14px;
+    color: white;
+    margin: 0;
+}
+
+.users-count {
+    font-size: 12px;
+    color: #c4b5fd;
+    background-color: #392078;
+    padding: 5px 10px;
+    border-radius: 20px;
+}
+
+/* LISTA CON SCROLL */
+.users-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+/* CADA USUARIO */
+.user-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border-radius: 8px;
+    background-color: #211a40;
+    color: white;
+    font-size: 13px;
+    transition: background-color 0.2s;
+}
+
+.user-item:hover {
+    background-color: #30245a;
+}
+
+.user-avatar {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #392078;
+    color: #c4b5fd;
+}
+
+.you-label {
+    margin-left: auto;
+    font-size: 10px;
+    color: #c4b5fd;
+}
+
+/* PARTE INFERIOR */
+.drawer-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    flex-shrink: 0;
+    margin-top: auto;
+}
+
+/* CÓDIGO DE SALA */
+.room-code {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background-color: #211a40;
+    border: 1px solid #392078;
+    border-radius: 8px;
+    color: #c4b5fd;
+    font-size: 12px;
+}
+
+.room-code strong {
+    color: white;
+    font-size: 18px;
+    letter-spacing: 3px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1000px) {
+    .room-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 24px;
+        padding: 24px;
+    }
+
+    .game-container {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex: none;
+    }
+
+    .chat-container {
+        width: 100%;
+        min-width: 0;
+        min-height: 350px;
+        flex: none;
+    }
+}
