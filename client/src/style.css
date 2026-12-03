@@ -436,6 +436,12 @@ label {
   margin-bottom: 0.5rem;
 }
 
+.modal-subtitle {
+  text-align: center;
+  line-height: 1.4;
+  margin-bottom: 1.25rem;
+}
+
 .modal-actions {
   display: flex;
   flex-direction: column;
@@ -631,4 +637,12 @@ label {
 .password-input-wrapper,
 .visibility-options {
   margin-top: 0.4rem;
+}
+
+#join-room-password {
+  margin-top: 0;
+}
+
+#join-room-password::placeholder {
+  font-size: clamp(0.72rem, 0.68rem + 0.2vw, 0.88rem);
 }

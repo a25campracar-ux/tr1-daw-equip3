@@ -1,4 +1,6 @@
+const http = require('http');
 const express = require('express');
+const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
@@ -9,6 +11,7 @@ const io = new Server(server, {
 
 const users = {};
 const rooms = {};
+let nextRoomId = 1;
 
 function getPublicRooms() {
     return Object.values(rooms).map((r) => ({
@@ -17,11 +20,11 @@ function getPublicRooms() {
         isPrivate: r.isPrivate,
         players: r.players.length,
         maxPlayers: r.maxPlayers
-    }))
+    }));
 }
 
 function sendSalas() {
-    io.emit('sallasActualizadas', getPublicRooms());
+    io.emit('salasActualizadas', getPublicRooms());
 }
 
 function sendUsers() {
@@ -81,7 +84,7 @@ io.on('connection', (socket) => {
             return callback?.({ ok: false, error: 'Cal una contrasenya per a una sala privada.' });
         }
 
-        treureUsuariDeSalaAtual(socket);
+        treureUsuariDeSalaActual(socket);
 
         const roomId = String(nextRoomId++);
         rooms[roomId] = {
@@ -149,11 +152,10 @@ io.on('connection', (socket) => {
 
     socket.on('mensaje', (texto) => {
         const user = users[socket.id];
-        if (!user || !user.sala) return; // tiene que estar en una sala
+        if (!user || !user.sala) return;
         if (typeof texto !== 'string' || texto.trim() === '') return;
-        if (texto.length > 200) return; // mensajes no muy largos
+        if (texto.length > 200) return;
 
-        // enviar el mensaje solo a los de su sala
         io.to(user.sala).emit('mensaje', {
             nombre: user.name,
             texto: texto.trim()
@@ -170,6 +172,6 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor escoltant al port ${PORT}`);
 });
