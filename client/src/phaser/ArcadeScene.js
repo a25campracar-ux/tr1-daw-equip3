@@ -176,16 +176,16 @@ export class ArcadeScene extends Phaser.Scene {
         // Etiqueta encima del jugador
         this.etiqueta = this.add.text(
             this.jugador.x,
-            this.jugador.y - 35,
+            this.jugador.y - 28,
             this.username || 'Jugador',
             {
-                fontSize: '12px',
-                fontFamily: 'sans-serif',
-                color: '#ffffff',
-                backgroundColor: '#1e293b',
+                fontSize: '8px',
+                fontFamily: '"Press Start 2P"',
+                color: '#a8a7f3',
+                backgroundColor: '#1e223b',
                 padding: {
                     x: 6,
-                    y: 4
+                    y: 5
                 }
             }
         ).setOrigin(0.5);
@@ -266,7 +266,7 @@ export class ArcadeScene extends Phaser.Scene {
         // Actualizamos la posición de la etiqueta
         this.etiqueta.setPosition(
             this.jugador.x,
-            this.jugador.y - 35
+            this.jugador.y - 28
         );
 
         // Comprobamos si el jugador está dentro de alguna zona
