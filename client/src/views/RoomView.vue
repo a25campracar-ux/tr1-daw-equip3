@@ -6,15 +6,14 @@ import { ref } from 'vue'
 import '../styles/room.css'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
+import InputText from 'primevue/inputtext'
 
 const visible = ref(false)
 
 const zonaActiva = ref(null);
 const router = useRouter()
 const userStore = useUserStore()
-const props = defineProps({
-    username: String
-});
+
 
 function abandonarSala() {
     visible.value = false;
@@ -28,7 +27,7 @@ function logout() {
 }
 
 //DADES TEMPORALES HASTA CONEXION CON BACK
-// TEMPORAL
+
 const capacidadSala = 20;
 const esPrivada = ref(true);
 const codigoSala = 'RETRO24';
@@ -39,6 +38,24 @@ const usersConnected = ref([
     'Adrián',
     'Camilo'
 ]);
+
+const message = ref('');
+const messages = ref([
+    { user: 'Pepe', msg: '¡Hola a todos!' },
+    { user: 'Patri', msg: '¡Buenas! ¿Qué tal?' },
+    { user: 'Eric', msg: '¿Jugamos una partida?' },
+    { user: 'Patri', msg: '¡Claro!' }
+]);
+
+function sendMsg(){
+    if(message.value.trim() !== ''){
+        messages.value.push({
+            user: userStore.username,
+            msg: message.value
+        });
+        message.value ='';
+    }
+}
 
 </script>
 
@@ -126,11 +143,28 @@ const usersConnected = ref([
                     <PhaserCanvas :username="userStore.username" @canvi-zona="zonaActiva = $event" />
                 </section>
 
-                <!-- Chat a la derecha (provisional) -->
                 <section class="chat-container">
                     <h2>Chat</h2>
-                </section>
 
+                    <!-- MENSAJES -->
+                    <div class="chatMsg">
+                        <div
+                            v-for="(msg, index) in messages" :key="index" class="message" :class="msg.user === userStore.username ? 'myMsg' : 'otherMsg'">
+
+                            <span v-if="msg.user !== userStore.username" class="userMsg">
+                                {{ msg.user }}
+                            </span>
+                            <p>{{ msg.msg }}</p>
+
+                        </div>
+                    </div>
+
+                    <!-- INPUT Y BOTÓN -->
+                    <div class="chatInput">
+                        <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" />
+                        <Button icon="pi pi-send" @click="sendMsg" />
+                    </div>
+                </section>
             </section>
         </section>
     </main>
