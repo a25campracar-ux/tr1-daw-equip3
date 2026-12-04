@@ -1,6 +1,8 @@
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
+const { buscarUsuario, sumarVictoria, sumarDerrota, verEstadisticas } = require('./db');
+const { guardarPartida, verRegistro, borrarRegistro } = require('./registro');
 
 const app = express();
 const server = http.createServer(app);
@@ -122,10 +124,23 @@ function treureUsuariDeSalaActual(socket) {
         salaActual.players = salaActual.players.filter((id) => id !== socket.id);
         if (salaActual.players.length === 0) {
             delete rooms[salaActual.id];
+            borrarRegistro(salaActual.id);
         }
     }
 
     user.sala = null;
+}
+
+// guardar el resultado de una partida y enviarlo a la sala
+function terminarPartida(sala, minijuego, ganador, perdedor, empate) {
+    guardarPartida(sala, minijuego, ganador, perdedor, empate);
+
+    if (!empate) {
+        sumarVictoria(ganador);
+        sumarDerrota(perdedor);
+    }
+
+    io.to(sala).emit('registro', verRegistro(sala));
 }
 
 io.on('connection', (socket) => {
@@ -137,6 +152,7 @@ io.on('connection', (socket) => {
         if (users[socket.id]) return; // ya había entrado (no borrar su sala)
 
         users[socket.id] = { name: name.trim(), sala: null, maquina: null };
+        buscarUsuario(name.trim()); // guardar el usuario en la base de datos
         sendUsers();
     });
 
@@ -315,9 +331,14 @@ io.on('connection', (socket) => {
             // he ganado
             partida.ganador = partida.turno;
             partida.linea = linea;
+
+            // guardar el resultado: gana el que tiene el turno, pierde el otro
+            const perdedor = partida.turno === 'X' ? partida.O : partida.X;
+            terminarPartida(user.sala, 'tresraya', jugador.nombre, perdedor.nombre, false);
         } else if (!partida.tablero.includes('')) {
             // no quedan huecos
             partida.ganador = 'empate';
+            terminarPartida(user.sala, 'tresraya', partida.X.nombre, partida.O.nombre, true);
         } else {
             // la partida sigue: cambiar el turno
             if (partida.turno === 'X') {
@@ -344,6 +365,22 @@ io.on('connection', (socket) => {
 
         reiniciarPartida(partida);
         sendPartida(user.maquina);
+    });
+
+    // enviar al jugador sus victorias y derrotas
+    socket.on('misEstadisticas', () => {
+        const user = users[socket.id];
+        if (!user) return;
+
+        socket.emit('misEstadisticas', verEstadisticas(user.name));
+    });
+
+    // enviar al jugador las partidas de su sala
+    socket.on('registro', () => {
+        const user = users[socket.id];
+        if (!user || !user.sala) return; // tiene que estar en una sala
+
+        socket.emit('registro', verRegistro(user.sala));
     });
 
     socket.on('disconnect', () => {
