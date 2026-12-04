@@ -83,5 +83,22 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('reiniciar');
     }
 
-    return { socketId, users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar };
+    function unirsePinturillo() {
+        socket.emit('pinturillo:unirse');
+    }
+
+    function emitirTrazo(trazo) {
+        socket.emit('pinturillo:trazo', trazo);
+    }
+
+    function limpiarPizarra() {
+        socket.emit('pinturillo:limpiar');
+    }
+
+    function enviarIntentoPinturillo(texto) {
+        if (texto.trim() === '') return;
+        socket.emit('pinturillo:intento', texto);
+    }
+
+    return { socketId, users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, unirsePinturillo, emitirTrazo, limpiarPizarra, enviarIntentoPinturillo };
 });
