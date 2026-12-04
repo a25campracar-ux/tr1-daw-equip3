@@ -2,14 +2,30 @@
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 import PhaserCanvas from '../components/PhaserCanvas.vue'
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import Button from 'primevue/button'
+import TresEnRaya from '../components/TresEnRaya.vue'
+import { useSocketStore } from '../stores/socketStore'
 
 const visible = ref(false)
 
 const zonaActiva = ref(null);
 const router = useRouter()
 const userStore = useUserStore()
+const socketStore = useSocketStore()
+const maquinaCerca = ref(null) // la máquina que tengo cerca (o null)
+
+// al pulsar E cerca de una máquina, se abre el juego
+function tecla(e) {
+    if (e.key.toLowerCase() !== 'e' || e.repeat) return
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return // estoy escribiendo
+    if (!maquinaCerca.value || socketStore.maquina) return
+
+    socketStore.entrarMaquina(maquinaCerca.value.id)
+}
+
+onMounted(() => window.addEventListener('keydown', tecla))
+onUnmounted(() => window.removeEventListener('keydown', tecla))
 const props = defineProps({
     username: String
 });
@@ -58,8 +74,17 @@ function abandonarSala() {
                             {{ zonaActiva?.nom }}
                         </span>
                     </div>
-                    <PhaserCanvas :username="userStore.username" @canvi-zona="zonaActiva = $event" />
+                    <div class="zona-indicador aviso-maquina" v-if="maquinaCerca && !socketStore.maquina">
+                        <span class="zona-nombre">Pulsa E para jugar</span>
+                    </div>                    
+                    <PhaserCanvas
+                        :username="userStore.username"
+                        :bloqueado="!!socketStore.maquina"
+                        @canvi-zona="zonaActiva = $event"
+                        @canvi-maquina="maquinaCerca = $event"
+                    />
                 </section>
+                <TresEnRaya v-if="socketStore.maquina" @cerrar="socketStore.salirMaquina()" />
 
                 <!-- Chat a la derecha (provisional) -->
                 <section class="chat-container">
@@ -203,6 +228,15 @@ function abandonarSala() {
         min-height: 350px;
         flex: none;
     }
+}
+/* el aviso de la máquina flota en la pantalla y no mueve el mapa */
+.aviso-maquina {
+    position: fixed;
+    top: 30%;
+    left: 40%;
+    transform: translateX(-50%);
+    margin: 0;
+    z-index: 10;
 }
 
 </style>

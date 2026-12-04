@@ -1,13 +1,14 @@
 <script setup>
-    import { ref, onMounted, onUnmounted } from 'vue';
+    import { ref, onMounted, onUnmounted, watch } from 'vue';
     import Phaser from 'phaser';
     import { ArcadeScene } from '../phaser/ArcadeScene';
     import { useUserStore } from '../stores/userStore';
 
     const userStore = useUserStore();
-    const emit = defineEmits(['canviZona']);
+    const emit = defineEmits(['canviZona', 'canviMaquina']);    
     const props = defineProps({
-        username: String
+        username: String,
+        bloqueado: Boolean
     });
 
     const contenidor = ref(null);
@@ -33,6 +34,11 @@
             scene: [ArcadeScene]
         });
         game.events.on('canvi-zona', (zona) => emit('canviZona', zona));
+        game.events.on('canvi-maquina', (maquina) => emit('canviMaquina', maquina));
+    });
+    // cuando Vue dice que hay un popup abierto, se lo pasamos a Phaser
+    watch(() => props.bloqueado, (valor) => {
+        game?.registry.set('bloqueado', valor);
     });
 
     onUnmounted(() => game?.destroy(true));
