@@ -39,6 +39,7 @@ onMounted(() => {
 onUnmounted(() => window.removeEventListener('keydown', tecla))
 
 function abandonarSala() {
+    socketStore.socket.emit('abandonarSala');
     visible.value = false;
     router.push('/lobbies');
 }

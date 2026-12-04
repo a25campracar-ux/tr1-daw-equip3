@@ -183,6 +183,12 @@ io.on('connection', (socket) => {
         sendUsers();
     });
 
+    socket.on('abandonarSala', () => {
+        treureUsuariDeSalaActual(socket);
+        sendSalas();
+        sendUsers();
+    });
+
     socket.on('getSalas', (callback) => {
         if (typeof callback === 'function') {
             callback(getPublicRooms());

@@ -8,9 +8,6 @@ export const useSocketStore = defineStore('socket', () => {
     const mensajes = ref([]);
     const jugadoresIniciales = ref([]);
 
-    const jugadoresMovimientos = ref([]);
-    const jugadoresSalidos = ref([]);
-
     const partida = ref(null);
     const maquina = ref(null);
 
@@ -34,7 +31,6 @@ export const useSocketStore = defineStore('socket', () => {
         if (yo) {
             if (yo.sala !== sala.value) {
                 mensajes.value = []; // he cambiado de sala: chat nuevo
-                jugadoresIniciales.value=[];
             }
             sala.value = yo.sala;
 
@@ -52,14 +48,6 @@ export const useSocketStore = defineStore('socket', () => {
     //guarda jugadores iniciales con los que estaban ya en la sala
     socket.on('jugadoresIniciales', (jugadores) => {
         jugadoresIniciales.value = jugadores;
-    });
-
-    socket.on('jugadorMoviment', (datos) =>{
-        jugadoresMovimientos.value.push(datos);
-    });
-
-    socket.on('jugadorSortit', (id) =>{
-        jugadoresSalidos.value.push(id);
     });
 
     function join(name) {
@@ -106,5 +94,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('jugadorMoviment', datos);
     }
 
-    return { socketId, users, zsala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, jugadoresMovimientos, jugadoresSalidos, enviarMovimiento };
+    return { socket, socketId, users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento };
 });
