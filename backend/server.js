@@ -134,6 +134,13 @@ function treureUsuariDeSalaActual(socket) {
     salirDeMaquina(socket, user); // al salir de la sala también sale de la máquina
 
     const salaActual = rooms[user.sala];
+
+    //notificar
+    io.to(user.sala).emit('mensaje', {
+        tipo: 'salida',
+        texto: user.name + ' se ha ido'
+    });
+
     socket.to(user.sala).emit('jugadorSortit', socket.id);
     socket.leave(user.sala);
     
@@ -276,6 +283,11 @@ io.on('connection', (socket) => {
         sala.players.push(socket.id);
         socket.join(salaId);
         user.sala = salaId;
+
+        io.to(salaId).emit({
+            tipo: 'entrada',
+            texto: user.name + ' ha entrado en la sala'
+        });
 
         socket.emit('jugadoresIniciales', obtenerJugadoresSala(salaId, socket.id));
 

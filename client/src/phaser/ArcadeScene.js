@@ -347,6 +347,20 @@ export class ArcadeScene extends Phaser.Scene {
     update() {
         if (!this.jugador) return;
 
+        //comprovacio per veure si estem escribint en un camp de text per a que funcionen les tecles wasd
+        const elementoActivo = document.activeElement;
+        const escribiendo =
+            elementoActivo.tagName === 'INPUT' ||
+            elementoActivo.tagName === 'TEXTAREA' ||
+            elementoActivo.isContentEditable; 
+
+        //PARA L'Animacio si detecta que l'usuari esta escribint en un camp e text
+        if (escribiendo) {
+            this.jugador.setVelocity(0, 0);
+            this.jugador.anims.stop();
+            return;
+        }
+
         //para que la etiqueta siga al jugador tb de forma suave
         Object.values(this.jugadoresOtros).forEach((jugador) => {
             jugador.etiqueta.setPosition(

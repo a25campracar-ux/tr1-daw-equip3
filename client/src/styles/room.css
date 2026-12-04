@@ -198,26 +198,6 @@
     font-family: Arial, sans-serif;
 }
 
-/* MENSAJES DE OTROS */
-.other-message {
-    align-self: flex-start;
-    background-color: #292344;
-    border: 1px solid #44386b;
-}
-
-/* TUS MENSAJES */
-.my-message {
-    align-self: flex-end;
-    background-color: #392078;
-    border: 1px solid #5030a0;
-}
-
-.message-user {
-    font-size: 11px;
-    color: #c4b5fd;
-    margin-bottom: 5px;
-}
-
 /* INPUT */
 .chatInput {
     display: flex;

@@ -9,6 +9,7 @@ import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import TresEnRaya from '../components/TresEnRaya.vue'
 import { useSocketStore } from '../stores/socketStore'
+import Notificacion from '../components/Notificacion.vue'
 
 const visible = ref(false)
 
@@ -61,21 +62,12 @@ const usersConnected = computed(() => {
 });
 
 const message = ref('');
-const messages = ref([
-    { user: 'Pepe', msg: '¡Hola a todos!' },
-    { user: 'Patri', msg: '¡Buenas! ¿Qué tal?' },
-    { user: 'Eric', msg: '¿Jugamos una partida?' },
-    { user: 'Patri', msg: '¡Claro!' }
-]);
 
 function sendMsg(){
-    if(message.value.trim() !== ''){
-        messages.value.push({
-            user: userStore.username,
-            msg: message.value
-        });
-        message.value ='';
-    }
+   if(message.value.trim() !== ''){
+    socketStore.enviarMensaje(message.value);
+    message.value = '';
+   }
 }
 
 </script>
@@ -178,13 +170,17 @@ function sendMsg(){
 
                     <!-- MENSAJES -->
                     <div class="chatMsg">
-                        <div
-                            v-for="(msg, index) in messages" :key="index" class="message" :class="msg.user === userStore.username ? 'myMsg' : 'otherMsg'">
+                        <div v-for="(msg, index) in socketStore.mensajes" :key="index">
+                             <!-- Notificaciones -->
+                            <Notificacion v-if="msg.tipo" :texto="msg.texto" :tipo="msg.tipo" />
 
-                            <span v-if="msg.user !== userStore.username" class="userMsg">
-                                {{ msg.user }}
+                            <!-- Mensajes normales -->
+                            <div v-else class="message" :class="msg.nombre === userStore.username ? 'myMsg' : 'otherMsg'" >
+                                
+                            <span v-if="msg.nombre !== userStore.username" class="userMsg">
+                                {{ msg.nombre }}
                             </span>
-                            <p>{{ msg.msg }}</p>
+                            <p>{{ msg.texto }}</p>
 
                         </div>
                     </div>
