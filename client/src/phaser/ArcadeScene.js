@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crearMaquinas, comprobarMaquinas } from './maquinas';
 
 export class ArcadeScene extends Phaser.Scene {
     constructor() {
@@ -209,6 +210,7 @@ export class ArcadeScene extends Phaser.Scene {
 
         // Comunicamos los elementos detectados a Vue
         this.game.events.emit('mapa-carregat', elementsDetectats);
+        crearMaquinas(this, capaObjectes);        
     }
 
     // Creamos las animaciones de George
@@ -235,6 +237,13 @@ export class ArcadeScene extends Phaser.Scene {
     // Movimiento del jugador
     update() {
         if (!this.jugador) return;
+
+        // si hay un popup abierto, George se queda quieto
+        if (this.registry.get('bloqueado')) {
+            this.jugador.setVelocity(0, 0);
+            this.jugador.anims.stop();
+            return;
+        }
 
         let vx = 0;
         let vy = 0;
@@ -271,6 +280,7 @@ export class ArcadeScene extends Phaser.Scene {
 
         // Comprobamos si el jugador está dentro de alguna zona
         this.comprovarZones();
+        comprobarMaquinas(this);        
     }
 
     // Comprobamos las zonas
