@@ -29,7 +29,8 @@ export class ArcadeScene extends Phaser.Scene {
 
         this.zones = [];
         this.zonaActual = null;
-
+        this.jugadoresOtros = {};
+        
         // Cargamos los tilesets
         const floors = map.addTilesetImage('arcadia_tileset_32x32', 'floors');
         const arcadeAssets = map.addTilesetImage('assetsArcadeV1', 'arcadeAssets');
@@ -203,6 +204,21 @@ export class ArcadeScene extends Phaser.Scene {
 
         // Animaciones
         this.crearAnimacions();
+
+        //crea los obj de los otros jugadores
+        this.socketStore.jugadoresIniciales.forEach((jugador) => {
+            this.crearJugadorOtro(jugador);
+        });
+
+        //escucha movimientos de los otros jugadores
+        this.socketStore.jugadoresMovimientos.forEach((datos) => {
+            this.actualizarJugadorOtro(datos);
+        });
+
+        //escucha si el jugador abandona la sala
+        this.socketStore.jugadoresSalidos.forEach((id) => {
+            this.eliminarJugadorOtro(id);
+        });
 
         // Controles
         this.cursors = this.input.keyboard.createCursorKeys();

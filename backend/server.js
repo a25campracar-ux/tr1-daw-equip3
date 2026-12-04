@@ -34,6 +34,22 @@ function sendUsers() {
     io.emit('users', lista);
 }
 
+//obtindre els jugdors dins de la sala
+function obtenerJugadoresSala(salaId, excluirId){
+    const sala = rooms[salaId];
+
+    if(!sala) return [];
+
+    return sala.players.filter((id) => id !== excluirId && users[id]?.listo).map((id) => ({
+        id,
+        nombre: users[id].name,
+        x: users[id].x,
+        y: users[id].y,
+        direccio: users[id].direccio,
+        moviendose: users[id].moviendose
+    }));
+}
+
 const partidas = {}; // una partida por cada máquina
 
 // devuelve la partida de una máquina (si no existe, la crea)
@@ -118,7 +134,9 @@ function treureUsuariDeSalaActual(socket) {
     salirDeMaquina(socket, user); // al salir de la sala también sale de la máquina
 
     const salaActual = rooms[user.sala];
+    socket.to(user.sala).emit('jugadorSortit', socket.id);
     socket.leave(user.sala);
+    
 
     if (salaActual) {
         salaActual.players = salaActual.players.filter((id) => id !== socket.id);
@@ -129,6 +147,10 @@ function treureUsuariDeSalaActual(socket) {
     }
 
     user.sala = null;
+    user.listo = false;
+    user.x = 0;
+    user.y = 0;
+    user.moviendose = false;
 }
 
 // guardar el resultado de una partida y enviarlo a la sala
@@ -151,7 +173,7 @@ io.on('connection', (socket) => {
         socket.emit('salasActualizadas', getPublicRooms());
         if (users[socket.id]) return; // ya había entrado (no borrar su sala)
 
-        users[socket.id] = { name: name.trim(), sala: null, maquina: null };
+        users[socket.id] = { name: name.trim(), sala: null, maquina: null, x: 0, y: 0 , direccio: 'avall', moviendose: false};
         buscarUsuario(name.trim()); // guardar el usuario en la base de datos
         sendUsers();
     });
@@ -194,12 +216,16 @@ io.on('connection', (socket) => {
             name,
             isPrivate,
             password: isPrivate ? password : '',
-            maxPlayers: 12,
+            maxPlayers: 20,
             players: [socket.id]
         };
 
         socket.join(roomId);
         user.sala = roomId;
+
+        socket.emit('jugadoresIniciales',
+            obtenerJugadoresSala(roomId, socket.id)
+        );
 
         sendSalas();
         sendUsers();
@@ -211,7 +237,7 @@ io.on('connection', (socket) => {
                 name,
                 isPrivate,
                 players: 1,
-                maxPlayers: 12
+                maxPlayers: 20
             }
         });
     });
@@ -244,6 +270,8 @@ io.on('connection', (socket) => {
         sala.players.push(socket.id);
         socket.join(salaId);
         user.sala = salaId;
+
+        socket.emit('jugadoresIniciales', obtenerJugadoresSala(salaId, socket.id));
 
         console.log(user.name + ' ha entrado en ' + salaId);
         sendSalas();
@@ -381,6 +409,36 @@ io.on('connection', (socket) => {
         if (!user || !user.sala) return; // tiene que estar en una sala
 
         socket.emit('registro', verRegistro(user.sala));
+    });
+
+    //Guardar pos actual del jugador en servidor y enviar su movimiento a los demas
+    socket.on('jugadorMoviment', (datos) => {
+        const user = users[socket.id];
+
+        if(!user || !user.sala) return;
+
+        //comprueba que el numbero de x y y sean validos i finitos.
+        if(!Number.isFinite(datos?.x) || !Number.isFinite(datos?.y)) return;
+
+        const direcciones = ['avall', 'amunt', 'esquerra', 'dreta'];
+
+        //Valida que las direcciones sean las mismas
+        if(!direcciones.includes(datos.direccio)) return;
+
+        user.x = datos.x;
+        user.y = datos.y;
+        user.direccio = datos.direccio;
+        user.moviendose = Boolean(datos.moviendose);
+        user.listo = true;
+
+        socket.to(user.sala).emit('jugadorMoviment', {
+            id: socket.id,
+            nombre: user.name,
+            x: user.x,
+            y: user.y,
+            direccio: user.direccio,
+            moviendose: user.moviendose
+        });
     });
 
     socket.on('disconnect', () => {
