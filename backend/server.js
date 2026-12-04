@@ -1,5 +1,5 @@
-const express = require('express');
 const http = require('http');
+const express = require('express');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -10,6 +10,22 @@ const io = new Server(server, {
 });
 
 const users = {};
+const rooms = {};
+let nextRoomId = 1;
+
+function getPublicRooms() {
+    return Object.values(rooms).map((r) => ({
+        id: r.id,
+        name: r.name,
+        isPrivate: r.isPrivate,
+        players: r.players.length,
+        maxPlayers: r.maxPlayers
+    }));
+}
+
+function sendSalas() {
+    io.emit('salasActualizadas', getPublicRooms());
+}
 
 function sendUsers() {
     const lista = Object.entries(users).map(([id, u]) => ({ id, name: u.name, sala: u.sala, maquina: u.maquina }));
@@ -93,40 +109,135 @@ function salirDeMaquina(socket, user) {
     user.maquina = null;
 }
 
+function treureUsuariDeSalaActual(socket) {
+    const user = users[socket.id];
+    if (!user || !user.sala) return;
+
+    salirDeMaquina(socket, user); // al salir de la sala también sale de la máquina
+
+    const salaActual = rooms[user.sala];
+    socket.leave(user.sala);
+
+    if (salaActual) {
+        salaActual.players = salaActual.players.filter((id) => id !== socket.id);
+        if (salaActual.players.length === 0) {
+            delete rooms[salaActual.id];
+        }
+    }
+
+    user.sala = null;
+}
+
 io.on('connection', (socket) => {
     console.log('Usuario conectado');
 
     socket.on('join', (name) => {
         if (typeof name !== 'string' || name.trim() === '') return;
-        if (users[socket.id]) return; // ya había entrado
+        socket.emit('salasActualizadas', getPublicRooms());
+        if (users[socket.id]) return; // ya había entrado (no borrar su sala)
 
-        socket.join('lobby');
-        users[socket.id] = { name: name.trim(), sala: 'lobby', maquina: null };
+        users[socket.id] = { name: name.trim(), sala: null, maquina: null };
         sendUsers();
     });
 
-    socket.on('joinSala', (sala) => {
-        const user = users[socket.id];
-        if (!user) return;
-        if (typeof sala !== 'string' || sala === '') return;
-        if (user.sala === sala) return; // ya está en esa sala
+    socket.on('getSalas', (callback) => {
+        if (typeof callback === 'function') {
+            callback(getPublicRooms());
+        } else {
+            socket.emit('salasActualizadas', getPublicRooms());
+        }
+    });
 
-        // salir de la sala anterior
-        if (user.sala) {
-            socket.leave(user.sala);
-            salirDeMaquina(socket, user); // la máquina se queda en la sala anterior
+    socket.on('crearSala', (data, callback) => {
+        const user = users[socket.id];
+        if (!user) {
+            return callback?.({ ok: false, error: 'Usuari no registrat.' });
         }
 
-        socket.join(sala);
-        user.sala = sala;
-        console.log(user.name + ' ha entrado en ' + sala);
+        const name = typeof data?.name === 'string' ? data.name.trim() : '';
+        const isPrivate = Boolean(data?.isPrivate);
+        const password = typeof data?.password === 'string' ? data.password.trim() : '';
+
+        if (!name || name.length > 20) {
+            return callback?.({ ok: false, error: 'Nom de sala no vàlid.' });
+        }
+        if (isPrivate && !password) {
+            return callback?.({ ok: false, error: 'Cal una contrasenya per a una sala privada.' });
+        }
+
+        treureUsuariDeSalaActual(socket);
+
+        const roomId = String(nextRoomId++);
+        rooms[roomId] = {
+            id: roomId,
+            name,
+            isPrivate,
+            password: isPrivate ? password : '',
+            maxPlayers: 12,
+            players: [socket.id]
+        };
+
+        socket.join(roomId);
+        user.sala = roomId;
+
+        sendSalas();
         sendUsers();
+
+        callback?.({
+            ok: true,
+            sala: {
+                id: roomId,
+                name,
+                isPrivate,
+                players: 1,
+                maxPlayers: 12
+            }
+        });
+    });
+
+    socket.on('joinSala', (payload, callback) => {
+        const user = users[socket.id];
+        if (!user) {
+            return callback?.({ ok: false, error: 'Usuari no registrat.' });
+        }
+
+        const salaId = typeof payload === 'string' ? payload : payload?.salaId;
+        const password = typeof payload === 'object' && payload !== null ? (payload.password || '') : '';
+
+        const sala = rooms[salaId];
+        if (!sala) {
+            return callback?.({ ok: false, error: 'La sala no existeix.' });
+        }
+        if (user.sala === salaId) {
+            return callback?.({ ok: true, salaId });
+        }
+        if (sala.players.length >= sala.maxPlayers) {
+            return callback?.({ ok: false, error: 'La sala està plena.' });
+        }
+        if (sala.isPrivate && sala.password !== password) {
+            return callback?.({ ok: false, error: 'Contrasenya incorrecta.' });
+        }
+
+        treureUsuariDeSalaActual(socket);
+
+        sala.players.push(socket.id);
+        socket.join(salaId);
+        user.sala = salaId;
+
+        console.log(user.name + ' ha entrado en ' + salaId);
+        sendSalas();
+        sendUsers();
+
+        callback?.({ ok: true, salaId });
     });
 
     socket.on('entrarMaquina', (maquina) => {
         const user = users[socket.id];
         if (!user || !user.sala) return; // tiene que estar en una sala
         if (typeof maquina !== 'string' || maquina === '') return;
+
+        // la partida es de esa máquina EN ESA SALA (otra sala tiene otra partida)
+        maquina = user.sala + '/' + maquina;
         if (user.maquina === maquina) return; // ya está en esa máquina
 
         salirDeMaquina(socket, user); // por si estaba en otra
@@ -147,11 +258,10 @@ io.on('connection', (socket) => {
 
     socket.on('mensaje', (texto) => {
         const user = users[socket.id];
-        if (!user || !user.sala) return; // tiene que estar en una sala
+        if (!user || !user.sala) return;
         if (typeof texto !== 'string' || texto.trim() === '') return;
-        if (texto.length > 200) return; // mensajes no muy largos
+        if (texto.length > 200) return;
 
-        // enviar el mensaje solo a los de su sala
         io.to(user.sala).emit('mensaje', {
             nombre: user.name,
             texto: texto.trim()
@@ -232,17 +342,15 @@ io.on('connection', (socket) => {
     });
 
     socket.on('disconnect', () => {
-        const user = users[socket.id];
-        if (user) {
-            salirDeMaquina(socket, user);
-        }
+        treureUsuariDeSalaActual(socket); // también saca de la máquina
         delete users[socket.id];
+        sendSalas();
         sendUsers();
     });
 });
 
 const PORT = process.env.PORT || 3000;
 
-server.listen(PORT, () => {
-    console.log('Servidor en el puerto ' + PORT);
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor escoltant al port ${PORT}`);
 });

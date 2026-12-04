@@ -1,8 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { io } from 'socket.io-client';
-
-const socket = io(import.meta.env.VITE_SOCKET_URL);
+import { socket } from '../socket'; // la misma conexión que usan los lobbies
 
 export const useSocketStore = defineStore('socket', () => {
     const users = ref([]);

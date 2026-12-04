@@ -3,7 +3,10 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 import PhaserCanvas from '../components/PhaserCanvas.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
+import '../styles/room.css'
 import Button from 'primevue/button'
+import Drawer from 'primevue/drawer'
+import InputText from 'primevue/inputtext'
 import TresEnRaya from '../components/TresEnRaya.vue'
 import { useSocketStore } from '../stores/socketStore'
 
@@ -26,14 +29,48 @@ function tecla(e) {
 
 onMounted(() => window.addEventListener('keydown', tecla))
 onUnmounted(() => window.removeEventListener('keydown', tecla))
-const props = defineProps({
-    username: String
-});
 
 function abandonarSala() {
-    router.push('/lobbies')
+    visible.value = false;
+    router.push('/lobbies');
 }
 
+function logout() {
+    visible.value = false;
+    userStore.username = '';
+    router.push('/');
+}
+
+//DADES TEMPORALES HASTA CONEXION CON BACK
+
+const capacidadSala = 20;
+const esPrivada = ref(true);
+const codigoSala = 'RETRO24';
+const usersConnected = ref([
+    'Pepe',
+    'Patri',
+    'Eric',
+    'Adrián',
+    'Camilo'
+]);
+
+const message = ref('');
+const messages = ref([
+    { user: 'Pepe', msg: '¡Hola a todos!' },
+    { user: 'Patri', msg: '¡Buenas! ¿Qué tal?' },
+    { user: 'Eric', msg: '¿Jugamos una partida?' },
+    { user: 'Patri', msg: '¡Claro!' }
+]);
+
+function sendMsg(){
+    if(message.value.trim() !== ''){
+        messages.value.push({
+            user: userStore.username,
+            msg: message.value
+        });
+        message.value ='';
+    }
+}
 
 </script>
 
@@ -48,20 +85,64 @@ function abandonarSala() {
                 </div>
                 <div class="room-nav-center">
                     <h2>Retro Gamers</h2>
-                    <!--<h2>{{ nombreSala }}</h2>-->
+                    <!-- ES DE PRUEBA <h2>{{ nombreSala }}</h2>-->
                 </div>
 
                 <!-- Derecha -->
                 <div class="room-nav-right">
                     <div class="room-user">
                         <i class="pi pi-user"></i>
-                        <span>Patri</span>
-                        <!--<h2>{{ userStore.username }}</h2>-->
-                    </div>
+                        <span>{{ userStore.username }}</span>
+                     </div>
 
-                    <Button icon="pi pi-bars" @click="visible = true" />
+                    <Button icon="pi pi-bars" class="menu-button" @click="visible = true" />
                 </div>
             </nav>
+            
+            <!-- Menu -->
+            <Drawer v-model:visible="visible" position="right">
+                <template #header>
+                    <Button
+                        icon="pi pi-sign-out"
+                        label="Cerrar sesión"
+                        class="logout-button"
+                        @click="logout"
+                    />
+                </template>
+
+                <div class="drawer-content">
+
+                    <!-- USERS CONECTADOS -->
+                    <div class="users-connected">
+
+                        <div class="users-title">
+                            <h3>Usuaris connectats</h3>
+                            <span class="users-count">
+                                {{ usersConnected.length }}/{{ capacidadSala }}
+                            </span>
+                        </div>
+
+                        <div class="users-list">
+                            <div v-for="(user, index) in usersConnected" :key="user" class="user-item">
+                                <div class="user-avatar">
+                                    <i class="pi pi-user"></i>
+                                </div>
+                                <span>{{ user }}</span>
+                                <span v-if="user === userStore.username" class="you-label">Tú</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER -->
+                    <div class="drawer-footer">
+                        <div v-if="esPrivada" class="room-code">
+                            <span>Código de la sala</span>
+                            <strong>{{ codigoSala }}</strong>
+                        </div>
+                        <Button icon="pi pi-reply" label="Abandonar sala" class="exit-button" @click="abandonarSala" />
+                    </div>
+                </div>
+            </Drawer>
 
             <!-- Contenido de la sala -->
             <section class="room-main">
@@ -86,149 +167,34 @@ function abandonarSala() {
                 </section>
                 <TresEnRaya v-if="socketStore.maquina" @cerrar="socketStore.salirMaquina()" />
 
-                <!-- Chat a la derecha (provisional) -->
                 <section class="chat-container">
                     <h2>Chat</h2>
-                </section>
 
+                    <!-- MENSAJES -->
+                    <div class="chatMsg">
+                        <div
+                            v-for="(msg, index) in messages" :key="index" class="message" :class="msg.user === userStore.username ? 'myMsg' : 'otherMsg'">
+
+                            <span v-if="msg.user !== userStore.username" class="userMsg">
+                                {{ msg.user }}
+                            </span>
+                            <p>{{ msg.msg }}</p>
+
+                        </div>
+                    </div>
+
+                    <!-- INPUT Y BOTÓN -->
+                    <div class="chatInput">
+                        <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" />
+                        <Button icon="pi pi-send" @click="sendMsg" />
+                    </div>
+                </section>
             </section>
         </section>
     </main>
 </template>
 
 <style scoped>
-.room-page {
-    width: 100%;
-    min-height: 100vh;
-    background-color: #0c0a27;
-}
-
-.room-card {
-    width: 100%;
-    min-height: 100vh;
-    box-sizing: border-box;
-    background-color: #0c0a27;
-    display: flex;
-    flex-direction: column;
-}
-
-/* NAV */
-.room-nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    align-items: center;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 12px 25px;
-    background-color: #392078;
-}
-
-.room-nav-center {
-    text-align: center;
-}
-
-.room-nav-right {
-    justify-self: end;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.room-user {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: white;
-    font-family: Arial, sans-serif;
-    font-size: 16px;
-}
-
-.room-user i {
-    font-size: 14px;
-}
-
-/* CONTENIDO GAME Y CHAT */
-.room-main {
-    display: flex;
-    width: 100%;
-    gap: 0px;
-    padding: 30px;
-    box-sizing: border-box;
-    flex: 1;
-}
-
-/* MAPA */
-.game-container {
-    flex: 55%;
-    min-width: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-direction: column;
-}
-
-/* CHAT */
-.chat-container {
-    flex: 0 0 25%;
-    min-width: 0;
-    box-sizing: border-box;
-    background-color: #15112e;
-    border: 1px solid #392078;
-    border-radius: 8px;
-    color: white;
-    padding: 20px;
-    min-height: 0;
-    max-height: 750px;
-}
-
-/* INDICADOR SALA */
-.zona-indicador {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 14px;
-    margin-bottom: 12px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 10px;
-}
-
-.zona-label {
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: #949cb8;
-}
-
-.zona-nombre {
-    font-size: 17px;
-    font-weight: 600;
-    color: #a7c2f3;
-}
-
-
-/* Responsive */
-@media (max-width: 1000px) {
-    .room-main {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 24px;
-        padding: 24px;
-    }
-
-    .game-container {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        flex: none;
-    }
-
-    .chat-container {
-        width: 100%;
-        min-width: 0;
-        min-height: 350px;
-        flex: none;
-    }
-}
 /* el aviso de la máquina flota en la pantalla y no mueve el mapa */
 .aviso-maquina {
     position: fixed;
@@ -238,5 +204,4 @@ function abandonarSala() {
     margin: 0;
     z-index: 10;
 }
-
 </style>

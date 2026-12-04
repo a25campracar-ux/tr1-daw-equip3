@@ -14,7 +14,8 @@
     const contenidor = ref(null);
     let game = null;
 
-    onMounted(() => {
+    onMounted(async() => {
+        await document.fonts.load('8px "Press Start 2P"');
         // Creem la escena
         const arcadeScene = new ArcadeScene();
 
@@ -31,7 +32,7 @@
                 arcade: { gravity: { y: 0 } }
             },
             parent: contenidor.value,
-            scene: [ArcadeScene]
+            scene: [arcadeScene]
         });
         game.events.on('canvi-zona', (zona) => emit('canviZona', zona));
         game.events.on('canvi-maquina', (maquina) => emit('canviMaquina', maquina));
