@@ -46,6 +46,11 @@ export const useSocketStore = defineStore('socket', () => {
         // ya no ponemos sala.value aquí: lo actualiza el evento 'users'
     }
 
+    // pedir al servidor la lista de usuarios (así sé en qué sala estoy)
+    function pedirUsuarios() {
+        socket.emit('getUsers');
+    }
+
     function enviarMensaje(texto) {
         if (texto.trim() === '') return;
         socket.emit('mensaje', texto);
@@ -72,5 +77,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('reiniciar');
     }
 
-    return { users, sala, mensajes, partida, maquina, join, joinSala, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar };
+    return { users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar };
 });

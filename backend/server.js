@@ -140,6 +140,11 @@ io.on('connection', (socket) => {
         sendUsers();
     });
 
+    // el cliente pide la lista de usuarios (por si se perdió el último aviso)
+    socket.on('getUsers', () => {
+        sendUsers();
+    });
+
     socket.on('getSalas', (callback) => {
         if (typeof callback === 'function') {
             callback(getPublicRooms());

@@ -27,7 +27,10 @@ function tecla(e) {
     socketStore.entrarMaquina(maquinaCerca.value.id)
 }
 
-onMounted(() => window.addEventListener('keydown', tecla))
+onMounted(() => {
+    window.addEventListener('keydown', tecla)
+    socketStore.pedirUsuarios() // para saber en qué sala estoy
+})
 onUnmounted(() => window.removeEventListener('keydown', tecla))
 
 function abandonarSala() {
