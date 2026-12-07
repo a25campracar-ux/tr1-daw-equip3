@@ -1,17 +1,8 @@
 <script setup>
-import { computed } from 'vue';
 import { useSocketStore } from '../stores/socketStore'
 
-const socketStore = useSocketStore()
-const emit = defineEmits(['cerrar'])
-const esperandoJugador = computed(() => {
-    const partida = socketStore.partida;
-
-    if(!partida) return false;
-
-    const jugadores = [partida.X, partida.O].filter(jugador => jugador !== null);
-    return jugadores.length === 1;
-});
+const socketStore = useSocketStore();
+const emit = defineEmits(['cerrar']);
 
 </script>
 

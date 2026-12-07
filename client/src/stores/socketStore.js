@@ -5,6 +5,7 @@ import { socket } from '../socket'; // la misma conexión que usan los lobbies
 export const useSocketStore = defineStore('socket', () => {
     const users = ref([]);
     const sala = ref(null);
+    const datosSala=ref(null);
     const mensajes = ref([]);
     const jugadoresIniciales = ref([]);
 
@@ -31,7 +32,9 @@ export const useSocketStore = defineStore('socket', () => {
         if (yo) {
             if (yo.sala !== sala.value) {
                 mensajes.value = []; // he cambiado de sala: chat nuevo
+                datosSala.value = null;
             }
+
             sala.value = yo.sala;
 
             maquina.value = yo.maquina;
@@ -48,6 +51,10 @@ export const useSocketStore = defineStore('socket', () => {
     //guarda jugadores iniciales con los que estaban ya en la sala
     socket.on('jugadoresIniciales', (jugadores) => {
         jugadoresIniciales.value = jugadores;
+    });
+
+    socket.on('datosSala', (datos) =>{
+        datosSala.value = datos
     });
 
     function join(name) {
@@ -94,5 +101,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('jugadorMoviment', datos);
     }
 
-    return { socket, socketId, users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento };
+    return { socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento };
 });

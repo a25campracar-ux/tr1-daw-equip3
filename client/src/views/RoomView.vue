@@ -11,13 +11,24 @@ import TresEnRaya from '../components/TresEnRaya.vue'
 import { useSocketStore } from '../stores/socketStore'
 import Notificacion from '../components/Notificacion.vue'
 
-const visible = ref(false)
+const visible = ref(false);
 
 const zonaActiva = ref(null);
-const router = useRouter()
-const userStore = useUserStore()
-const socketStore = useSocketStore()
-const maquinaCerca = ref(null) // la máquina que tengo cerca (o null)
+const router = useRouter();
+const userStore = useUserStore();
+const socketStore = useSocketStore();
+
+const esPrivada = computed(() => {
+    return socketStore.datosSala?.isPrivate;
+});
+
+const maquinaCerca = ref(null); // la máquina que tengo cerca (o null)
+const capacidadSala = 20;
+const message = ref('');
+const usersConnected = computed(() => {
+    return socketStore.users.filter(user => user.sala === socketStore.sala);
+});
+
 
 // al pulsar E cerca de una máquina, se abre el juego
 function tecla(e) {
@@ -51,18 +62,6 @@ function logout() {
     router.push('/');
 }
 
-//DADES TEMPORALES HASTA CONEXION CON BACK
-
-const capacidadSala = 20;
-const esPrivada = ref(true);
-const codigoSala = 'RETRO24';
-
-const usersConnected = computed(() => {
-    return socketStore.users.filter(user => user.sala === socketStore.sala);
-});
-
-const message = ref('');
-
 function sendMsg(){
    if(message.value.trim() !== ''){
     socketStore.enviarMensaje(message.value);
@@ -82,8 +81,7 @@ function sendMsg(){
                     <h3>ARCADE</h3>
                 </div>
                 <div class="room-nav-center">
-                    <h2>Retro Gamers</h2>
-                    <!-- ES DE PRUEBA <h2>{{ nombreSala }}</h2>-->
+                    <h2>{{ socketStore.datosSala?.name || 'Cargado sala...' }}</h2>
                 </div>
 
                 <!-- Derecha -->
@@ -135,7 +133,7 @@ function sendMsg(){
                     <div class="drawer-footer">
                         <div v-if="esPrivada" class="room-code">
                             <span>Código de la sala</span>
-                            <strong>{{ codigoSala }}</strong>
+                            <strong>{{ socketStore.datosSala?.codigo }}</strong>
                         </div>
                         <Button icon="pi pi-reply" label="Abandonar sala" class="exit-button" @click="abandonarSala" />
                     </div>
@@ -176,11 +174,11 @@ function sendMsg(){
 
                             <!-- Mensajes normales -->
                             <div v-else class="message" :class="msg.nombre === userStore.username ? 'myMsg' : 'otherMsg'" >
-                                
-                            <span v-if="msg.nombre !== userStore.username" class="userMsg">
-                                {{ msg.nombre }}
-                            </span>
-                            <p>{{ msg.texto }}</p>
+                                <span v-if="msg.nombre !== userStore.username" class="userMsg">
+                                    {{ msg.nombre }}
+                                </span>
+                                <p>{{ msg.texto }}</p>
+                            </div>
 
                         </div>
                     </div>
