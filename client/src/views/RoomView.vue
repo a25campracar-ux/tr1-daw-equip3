@@ -8,6 +8,7 @@ import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import TresEnRaya from '../components/TresEnRaya.vue'
+import Pinturillo from '../components/Pinturillo.vue'
 import { useSocketStore } from '../stores/socketStore'
 import Notificacion from '../components/Notificacion.vue'
 
