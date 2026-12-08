@@ -26,7 +26,13 @@ const maquinaCerca = ref(null); // la máquina que tengo cerca (o null)
 const capacidadSala = 20;
 const message = ref('');
 const usersConnected = computed(() => {
-    return socketStore.users.filter(user => user.sala === socketStore.sala);
+    const usuarios = socketStore.users.filter(user => user.sala === socketStore.sala);
+
+    return usuarios.sort((a, b) => { //Ordena a los usuarios de forma que el tuyo siempre esta el primero
+        if (a.id === socketStore.socketId) return -1;
+        if (b.id === socketStore.socketId) return 1;
+        return 0;
+    });
 });
 
 
@@ -151,9 +157,7 @@ function sendMsg(){
                             {{ zonaActiva?.nom }}
                         </span>
                     </div>
-                    <div class="zona-indicador aviso-maquina" v-if="maquinaCerca && !socketStore.maquina">
-                        <span class="zona-nombre">Pulsa E para jugar</span>
-                    </div>                    
+                                       
                     <PhaserCanvas
                         :username="userStore.username"
                         :bloqueado="!!socketStore.maquina"
@@ -195,13 +199,4 @@ function sendMsg(){
 </template>
 
 <style scoped>
-/* el aviso de la máquina flota en la pantalla y no mueve el mapa */
-.aviso-maquina {
-    position: fixed;
-    top: 30%;
-    left: 40%;
-    transform: translateX(-50%);
-    margin: 0;
-    z-index: 10;
-}
 </style>
