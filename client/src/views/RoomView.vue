@@ -76,6 +76,18 @@ function sendMsg(){
    }
 }
 
+// Quitar el foco del input del chat
+function salirChat() {
+    const elementoActivo = document.activeElement;
+
+    if (
+        elementoActivo.tagName === 'INPUT' ||
+        elementoActivo.tagName === 'TEXTAREA'
+    ) {
+        elementoActivo.blur();
+    }
+}
+
 </script>
 
 <template>
@@ -151,7 +163,7 @@ function sendMsg(){
             <section class="room-main">
 
                 <!-- Mapa a la izquierda -->
-                <section class="game-container">
+                <section class="game-container" @pointerdown="salirChat"> <!-- si hacemos click en el mapa quita automaticamente el foco en el input -->
                     <!-- Indicador de zona -->
                     <div class="zona-indicador">
                         <span class="zona-nombre">
@@ -190,7 +202,7 @@ function sendMsg(){
 
                     <!-- INPUT Y BOTÓN -->
                     <div class="chatInput">
-                        <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" />
+                        <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" @keydown.esc.prevent="salirChat" /> <!-- con el esc salimos del focus del input -->
                         <Button icon="pi pi-send" @click="sendMsg" />
                     </div>
                 </section>
