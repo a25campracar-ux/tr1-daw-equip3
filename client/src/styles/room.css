@@ -187,7 +187,8 @@
     flex-shrink: 0;
 }
 
-.chatInput .p-button:hover {
+.chatInput .p-button:focus,
+.chatInput .p-button:focus-visible {
     background-color: #5030a0 !important;
     border-color: #5030a0 !important;
 }
