@@ -30,7 +30,13 @@ function sendSalas() {
 }
 
 function sendUsers() {
-    const lista = Object.entries(users).map(([id, u]) => ({ id, name: u.name, sala: u.sala, maquina: u.maquina }));
+    const lista = Object.entries(users).map(([id, u]) => ({ 
+        id, 
+        name: u.name, 
+        sala: u.sala, 
+        maquina: u.maquina,
+        character: u.character 
+    }));
     io.emit('users', lista);
 }
 
@@ -43,6 +49,7 @@ function obtenerJugadoresSala(salaId, excluirId){
     return sala.players.filter((id) => id !== excluirId && users[id]?.listo).map((id) => ({
         id,
         nombre: users[id].name,
+        character: users[id].character,
         x: users[id].x,
         y: users[id].y,
         direccio: users[id].direccio,
@@ -193,12 +200,38 @@ function terminarPartida(sala, minijuego, ganador, perdedor, empate) {
 io.on('connection', (socket) => {
     console.log('Usuario conectado');
 
-    socket.on('join', (name) => {
+    socket.on('join', (data) => {
+        const name = data?.name;
+        const character= data?.character;
+
         if (typeof name !== 'string' || name.trim() === '') return;
+
+        const personajesValidos = [
+            'char-1',
+            'char-2',
+            'char-3',
+            'char-4',
+            'char-5',
+            'char-6'
+        ];
+
+        if(!personajesValidos.includes(character)) return;
+
         socket.emit('salasActualizadas', getPublicRooms());
+
         if (users[socket.id]) return; // ya había entrado (no borrar su sala)
 
-        users[socket.id] = { name: name.trim(), sala: null, maquina: null, x: 0, y: 0 , direccio: 'avall', moviendose: false};
+        users[socket.id] = { 
+            name: name.trim(), 
+            character: character,
+            sala: null,
+            maquina: null, 
+            x: 0, 
+            y: 0 , 
+            direccio: 'avall', 
+            moviendose: false
+        };
+
         buscarUsuario(name.trim()); // guardar el usuario en la base de datos
         sendUsers();
     });
@@ -498,6 +531,7 @@ io.on('connection', (socket) => {
         socket.to(user.sala).emit('jugadorMoviment', {
             id: socket.id,
             nombre: user.name,
+            character: user.character,
             x: user.x,
             y: user.y,
             direccio: user.direccio,

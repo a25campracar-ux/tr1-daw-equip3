@@ -25,7 +25,7 @@
 
         // Passem el nom de l'usuari
         arcadeScene.username = props.username;
-
+        arcadeScene.character = userStore.character;
         arcadeScene.socketStore = socketStore;
 
         game = new Phaser.Game({

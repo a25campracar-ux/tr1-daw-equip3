@@ -172,7 +172,7 @@ function sendMsg(){
 
                     <!-- MENSAJES -->
                     <div class="chatMsg">
-                        <div v-for="(msg, index) in socketStore.mensajes" :key="index">
+                        <template v-for="(msg, index) in socketStore.mensajes" :key="index">
                              <!-- Notificaciones -->
                             <Notificacion v-if="msg.tipo" :texto="msg.texto" :tipo="msg.tipo" />
 
@@ -184,7 +184,7 @@ function sendMsg(){
                                 <p>{{ msg.texto }}</p>
                             </div>
 
-                        </div>
+                        </template>
                     </div>
 
                     <!-- INPUT Y BOTÓN -->
