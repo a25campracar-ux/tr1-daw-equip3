@@ -5,7 +5,10 @@ import { socket } from '../socket'; // la misma conexión que usan los lobbies
 export const useSocketStore = defineStore('socket', () => {
     const users = ref([]);
     const sala = ref(null);
+    const datosSala=ref(null);
     const mensajes = ref([]);
+    const jugadoresIniciales = ref([]);
+
     const partida = ref(null);
     const maquina = ref(null);
 
@@ -29,7 +32,9 @@ export const useSocketStore = defineStore('socket', () => {
         if (yo) {
             if (yo.sala !== sala.value) {
                 mensajes.value = []; // he cambiado de sala: chat nuevo
+                datosSala.value = null;
             }
+
             sala.value = yo.sala;
 
             maquina.value = yo.maquina;
@@ -41,6 +46,15 @@ export const useSocketStore = defineStore('socket', () => {
 
     socket.on('mensaje', (msg) => {
         mensajes.value.push(msg); // msg = { nombre, texto }
+    });
+
+    //guarda jugadores iniciales con los que estaban ya en la sala
+    socket.on('jugadoresIniciales', (jugadores) => {
+        jugadoresIniciales.value = jugadores;
+    });
+
+    socket.on('datosSala', (datos) =>{
+        datosSala.value = datos
     });
 
     function join(name) {
@@ -83,6 +97,10 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('reiniciar');
     }
 
+    function enviarMovimiento(datos){
+        socket.emit('jugadorMoviment', datos);
+    }
+
     function unirsePinturillo() {
         socket.emit('pinturillo:unirse');
     }
@@ -100,5 +118,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('pinturillo:intento', texto);
     }
 
-    return { socketId, users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, unirsePinturillo, emitirTrazo, limpiarPizarra, enviarIntentoPinturillo };
+    return { socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento, unirsePinturillo, emitirTrazo, limpiarPizarra, enviarIntentoPinturillo };
 });

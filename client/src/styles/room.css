@@ -51,8 +51,10 @@
 /* CONTENIDO GAME Y CHAT */
 .room-main {
     display: flex;
+    justify-content: center;
+    align-items: center;
     width: 100%;
-    gap: 0px;
+    gap: 20px;
     padding: 30px;
     box-sizing: border-box;
     flex: 1;
@@ -60,7 +62,7 @@
 
 /* MAPA */
 .game-container {
-    flex: 55%;
+    flex: 0 1 65%;
     min-width: 0;
     display: flex;
     justify-content: center;
@@ -72,7 +74,7 @@
 .chat-container {
     display: flex;
     flex-direction: column;
-    flex: 0 0 25%;
+    flex: 0 0 28%;
     min-width: 0;
     min-height: 0;
     background-color: #211a40;
@@ -80,13 +82,15 @@
     border-radius: 8px;
     color: white;
     padding: 20px;
-    max-height: 750px;
+    height: clamp(500px, 75vh, 1200px);
     box-sizing: border-box;
 }
 
 .chat-container h2 {
-    margin-top: 0;
+    border-bottom: 2px solid #392078;
+    padding-bottom: 5px;
     margin-bottom: 15px;
+    margin-top: 0;
 }
 
 /* ZONA DE MENSAJES */
@@ -98,23 +102,6 @@
     gap: 12px;
     overflow-y: auto;
     padding: 10px 5px;
-}
-
-/* BURBUJAS */
-.message {
-    display: flex;
-    flex-direction: column;
-    max-width: 80%;
-    padding: 12px;
-    border-radius: 10px;
-    overflow-wrap: anywhere;
-    box-sizing: border-box;
-}
-
-.message p {
-    margin: 0;
-    color: white;
-    font-size: 13px;
 }
 
 /* MENSAJES DE OTROS USUARIOS */
@@ -138,44 +125,6 @@
     margin-bottom: 6px;
 }
 
-/* INPUT Y BOTÓN */
-.chatInput {
-    display: flex;
-    gap: 8px;
-    margin-top: 15px;
-    width: 100%;
-}
-
-.chatInput input {
-    flex: 1;
-    min-width: 0;
-    background-color: #15112e;
-    border: 1px solid #5030a0;
-    color: white;
-}
-
-.chatInput input::placeholder {
-    color: #9490aa;
-}
-
-.chatInput .p-button {
-    background-color: #392078;
-    border-color: #392078;
-    color: white;
-    flex-shrink: 0;
-}
-
-.chatInput .p-button:hover {
-    background-color: #5030a0;
-    border-color: #5030a0;
-}
-
-.chat-container h2 {
-    border-bottom: 2px solid #392078;
-    padding-bottom: 5px;
-    margin-bottom: 15px;
-}
-
 /* MENSAJES */
 .message {
     display: flex;
@@ -184,6 +133,7 @@
     padding: 10px 14px;
     border-radius: 12px;
     overflow-wrap: anywhere;
+    box-sizing: border-box;
 }
 
 .message p {
@@ -198,31 +148,13 @@
     font-family: Arial, sans-serif;
 }
 
-/* MENSAJES DE OTROS */
-.other-message {
-    align-self: flex-start;
-    background-color: #292344;
-    border: 1px solid #44386b;
-}
-
-/* TUS MENSAJES */
-.my-message {
-    align-self: flex-end;
-    background-color: #392078;
-    border: 1px solid #5030a0;
-}
-
-.message-user {
-    font-size: 11px;
-    color: #c4b5fd;
-    margin-bottom: 5px;
-}
-
 /* INPUT */
+
 .chatInput {
     display: flex;
     gap: 8px;
     margin-top: 12px;
+    width: 100%;
 }
 
 .chatInput input {
@@ -252,6 +184,7 @@
     background-color: #392078;
     border-color: #392078;
     color: white;
+    flex-shrink: 0;
 }
 
 .chatInput .p-button:hover {
@@ -269,12 +202,6 @@
     background: #1e293b;
     border: 1px solid #334155;
     border-radius: 10px;
-}
-
-.zona-label {
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: #949cb8;
 }
 
 .zona-nombre {
@@ -479,6 +406,7 @@
         width: 100%;
         min-width: 0;
         min-height: 350px;
+        height: auto;
         flex: none;
     }
 }

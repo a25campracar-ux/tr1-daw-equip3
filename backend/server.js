@@ -34,6 +34,22 @@ function sendUsers() {
     io.emit('users', lista);
 }
 
+//obtindre els jugdors dins de la sala
+function obtenerJugadoresSala(salaId, excluirId){
+    const sala = rooms[salaId];
+
+    if(!sala) return [];
+
+    return sala.players.filter((id) => id !== excluirId && users[id]?.listo).map((id) => ({
+        id,
+        nombre: users[id].name,
+        x: users[id].x,
+        y: users[id].y,
+        direccio: users[id].direccio,
+        moviendose: users[id].moviendose
+    }));
+}
+
 const partidas = {}; // una partida por cada máquina
 
 // devuelve la partida de una máquina (si no existe, la crea)
@@ -129,8 +145,26 @@ function dejarPartida(id, maquina) {
 function salirDeMaquina(socket, user) {
     if (!user.maquina) return;
 
+    const maquinaActual = user.maquina;
+    const partida = getPartida(maquinaActual);
+    const jugadoresAntes = [partida.X, partida.O].filter(j => j !== null).length;
+
     socket.leave('maquina:' + user.maquina);
     dejarPartida(socket.id, user.maquina);
+
+    // Contamos los jugadores que quedan
+    const jugadoresAhora = [partida.X, partida.O].filter(j => j !== null).length;
+
+    // Si queda uno avisamos de que esta esperando
+    if (jugadoresAntes === 2 && jugadoresAhora === 1) {
+        const jugadorEsperando = partida.X || partida.O;
+
+        io.to(user.sala).emit('mensaje', {
+            tipo: 'espera',
+            texto: jugadorEsperando.nombre + ' está esperando a otro jugador para empezar el 3 en raya.'
+        });
+    }
+
     user.maquina = null;
 }
 
@@ -141,7 +175,16 @@ function treureUsuariDeSalaActual(socket) {
     salirDeMaquina(socket, user); // al salir de la sala también sale de la máquina
 
     const salaActual = rooms[user.sala];
+
+    //notificar
+    io.to(user.sala).emit('mensaje', {
+        tipo: 'salida',
+        texto: user.name + ' se ha ido'
+    });
+
+    socket.to(user.sala).emit('jugadorSortit', socket.id);
     socket.leave(user.sala);
+    
 
     if (salaActual) {
         salaActual.players = salaActual.players.filter((id) => id !== socket.id);
@@ -152,6 +195,10 @@ function treureUsuariDeSalaActual(socket) {
     }
 
     user.sala = null;
+    user.listo = false;
+    user.x = 0;
+    user.y = 0;
+    user.moviendose = false;
 }
 
 // guardar el resultado de una partida y enviarlo a la sala
@@ -175,13 +222,19 @@ io.on('connection', (socket) => {
         socket.emit('salasActualizadas', getPublicRooms());
         if (users[socket.id]) return; // ya había entrado (no borrar su sala)
 
-        users[socket.id] = { name: name.trim(), sala: null, maquina: null };
+        users[socket.id] = { name: name.trim(), sala: null, maquina: null, x: 0, y: 0 , direccio: 'avall', moviendose: false};
         buscarUsuario(name.trim()); // guardar el usuario en la base de datos
         sendUsers();
     });
 
     // el cliente pide la lista de usuarios (por si se perdió el último aviso)
     socket.on('getUsers', () => {
+        sendUsers();
+    });
+
+    socket.on('abandonarSala', () => {
+        treureUsuariDeSalaActual(socket);
+        sendSalas();
         sendUsers();
     });
 
@@ -218,16 +271,26 @@ io.on('connection', (socket) => {
             name,
             isPrivate,
             password: isPrivate ? password : '',
-            maxPlayers: 12,
+            maxPlayers: 20,
             players: [socket.id]
         };
 
         socket.join(roomId);
         user.sala = roomId;
 
+        socket.emit('jugadoresIniciales',
+            obtenerJugadoresSala(roomId, socket.id)
+        );
+
         sendSalas();
         sendUsers();
 
+        socket.emit('datosSala', { //enviamos info de la sala
+            id: roomId,
+            name: name,
+            isPrivate: isPrivate,
+            codigo: isPrivate ? password : ''
+        });
         callback?.({
             ok: true,
             sala: {
@@ -235,7 +298,7 @@ io.on('connection', (socket) => {
                 name,
                 isPrivate,
                 players: 1,
-                maxPlayers: 12
+                maxPlayers: 20
             }
         });
     });
@@ -269,9 +332,22 @@ io.on('connection', (socket) => {
         socket.join(salaId);
         user.sala = salaId;
 
+        socket.emit('jugadoresIniciales', obtenerJugadoresSala(salaId, socket.id));
+
         console.log(user.name + ' ha entrado en ' + salaId);
         sendSalas();
         sendUsers();
+        socket.emit('datosSala', { //enviamos la info de la sala a los usuarios que entran a la sala
+            id: sala.id,
+            name: sala.name,
+            isPrivate: sala.isPrivate,
+            codigo: sala.isPrivate ? sala.password : ''
+        });
+
+        io.to(salaId).emit('mensaje', {
+            tipo: 'entrada',
+            texto: user.name + ' ha entrado en la sala'
+        });
 
         callback?.({ ok: true, salaId });
     });
@@ -320,12 +396,28 @@ io.on('connection', (socket) => {
         const partida = getPartida(user.maquina);
         if (partida.X && partida.X.id === socket.id) return; // ya soy X
         if (partida.O && partida.O.id === socket.id) return; // ya soy O
+        const jugadoresAntes = [partida.X, partida.O].filter(j => j !== null).length; //Cuenta cuantos jugadores hay sentados en la maquina
 
         const jugador = { id: socket.id, nombre: user.name };
         if (!partida.X) {
             partida.X = jugador;
         } else if (!partida.O) {
             partida.O = jugador;
+        }
+        const jugadoresAhora = [partida.X, partida.O].filter(j => j !== null).length;
+
+        if (jugadoresAntes === 0 && jugadoresAhora === 1) { // si hay un jugador esperando envia lanotif
+            io.to(user.sala).emit('mensaje', {
+                tipo: 'espera',
+                texto: user.name + ' está esperando a otro jugador para empezar el 3 en raya.'
+            });
+        }
+
+        if (jugadoresAntes === 1 && jugadoresAhora === 2) { // si hay 2 jugadores envia la notificacion al chat
+            io.to(user.sala).emit('mensaje', {
+                tipo: 'sistema',
+                texto: '¡Ya hay dos jugadores! El 3 en raya puede comenzar.'
+            });
         }
         sendPartida(user.maquina);
     });
@@ -405,6 +497,36 @@ io.on('connection', (socket) => {
         if (!user || !user.sala) return; // tiene que estar en una sala
 
         socket.emit('registro', verRegistro(user.sala));
+    });
+
+    //Guardar pos actual del jugador en servidor y enviar su movimiento a los demas
+    socket.on('jugadorMoviment', (datos) => {
+        const user = users[socket.id];
+
+        if(!user || !user.sala) return;
+
+        //comprueba que el numbero de x y y sean validos i finitos.
+        if(!Number.isFinite(datos?.x) || !Number.isFinite(datos?.y)) return;
+
+        const direcciones = ['avall', 'amunt', 'esquerra', 'dreta'];
+
+        //Valida que las direcciones sean las mismas
+        if(!direcciones.includes(datos.direccio)) return;
+
+        user.x = datos.x;
+        user.y = datos.y;
+        user.direccio = datos.direccio;
+        user.moviendose = Boolean(datos.moviendose);
+        user.listo = true;
+
+        socket.to(user.sala).emit('jugadorMoviment', {
+            id: socket.id,
+            nombre: user.name,
+            x: user.x,
+            y: user.y,
+            direccio: user.direccio,
+            moviendose: user.moviendose
+        });
     });
 
     socket.on('disconnect', () => {

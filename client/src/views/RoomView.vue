@@ -10,14 +10,32 @@ import InputText from 'primevue/inputtext'
 import TresEnRaya from '../components/TresEnRaya.vue'
 import Pinturillo from '../components/Pinturillo.vue'
 import { useSocketStore } from '../stores/socketStore'
+import Notificacion from '../components/Notificacion.vue'
 
-const visible = ref(false)
+const visible = ref(false);
 
 const zonaActiva = ref(null);
-const router = useRouter()
-const userStore = useUserStore()
-const socketStore = useSocketStore()
-const maquinaCerca = ref(null) // la máquina que tengo cerca (o null)
+const router = useRouter();
+const userStore = useUserStore();
+const socketStore = useSocketStore();
+
+const esPrivada = computed(() => {
+    return socketStore.datosSala?.isPrivate;
+});
+
+const maquinaCerca = ref(null); // la máquina que tengo cerca (o null)
+const capacidadSala = 20;
+const message = ref('');
+const usersConnected = computed(() => {
+    const usuarios = socketStore.users.filter(user => user.sala === socketStore.sala);
+
+    return usuarios.sort((a, b) => { //Ordena a los usuarios de forma que el tuyo siempre esta el primero
+        if (a.id === socketStore.socketId) return -1;
+        if (b.id === socketStore.socketId) return 1;
+        return 0;
+    });
+});
+
 
 // al pulsar E cerca de una máquina, se abre el juego
 function tecla(e) {
@@ -40,6 +58,7 @@ onMounted(() => {
 onUnmounted(() => window.removeEventListener('keydown', tecla))
 
 function abandonarSala() {
+    socketStore.socket.emit('abandonarSala');
     visible.value = false;
     router.push('/lobbies');
 }
@@ -50,32 +69,11 @@ function logout() {
     router.push('/');
 }
 
-//DADES TEMPORALES HASTA CONEXION CON BACK
-
-const capacidadSala = 20;
-const esPrivada = ref(true);
-const codigoSala = 'RETRO24';
-
-const usersConnected = computed(() => {
-    return socketStore.users.filter(user => user.sala === socketStore.sala);
-});
-
-const message = ref('');
-const messages = ref([
-    { user: 'Pepe', msg: '¡Hola a todos!' },
-    { user: 'Patri', msg: '¡Buenas! ¿Qué tal?' },
-    { user: 'Eric', msg: '¿Jugamos una partida?' },
-    { user: 'Patri', msg: '¡Claro!' }
-]);
-
 function sendMsg(){
-    if(message.value.trim() !== ''){
-        messages.value.push({
-            user: userStore.username,
-            msg: message.value
-        });
-        message.value ='';
-    }
+   if(message.value.trim() !== ''){
+    socketStore.enviarMensaje(message.value);
+    message.value = '';
+   }
 }
 
 </script>
@@ -90,8 +88,7 @@ function sendMsg(){
                     <h3>ARCADE</h3>
                 </div>
                 <div class="room-nav-center">
-                    <h2>Retro Gamers</h2>
-                    <!-- ES DE PRUEBA <h2>{{ nombreSala }}</h2>-->
+                    <h2>{{ socketStore.datosSala?.name || 'Cargado sala...' }}</h2>
                 </div>
 
                 <!-- Derecha -->
@@ -143,7 +140,7 @@ function sendMsg(){
                     <div class="drawer-footer">
                         <div v-if="esPrivada" class="room-code">
                             <span>Código de la sala</span>
-                            <strong>{{ codigoSala }}</strong>
+                            <strong>{{ socketStore.datosSala?.codigo }}</strong>
                         </div>
                         <Button icon="pi pi-reply" label="Abandonar sala" class="exit-button" @click="abandonarSala" />
                     </div>
@@ -161,9 +158,7 @@ function sendMsg(){
                             {{ zonaActiva?.nom }}
                         </span>
                     </div>
-                    <div class="zona-indicador aviso-maquina" v-if="maquinaCerca && !socketStore.maquina">
-                        <span class="zona-nombre">Pulsa E para jugar</span>
-                    </div>                    
+                                       
                     <PhaserCanvas
                         :username="userStore.username"
                         :bloqueado="!!socketStore.maquina"
@@ -178,13 +173,17 @@ function sendMsg(){
 
                     <!-- MENSAJES -->
                     <div class="chatMsg">
-                        <div
-                            v-for="(msg, index) in messages" :key="index" class="message" :class="msg.user === userStore.username ? 'myMsg' : 'otherMsg'">
+                        <div v-for="(msg, index) in socketStore.mensajes" :key="index">
+                             <!-- Notificaciones -->
+                            <Notificacion v-if="msg.tipo" :texto="msg.texto" :tipo="msg.tipo" />
 
-                            <span v-if="msg.user !== userStore.username" class="userMsg">
-                                {{ msg.user }}
-                            </span>
-                            <p>{{ msg.msg }}</p>
+                            <!-- Mensajes normales -->
+                            <div v-else class="message" :class="msg.nombre === userStore.username ? 'myMsg' : 'otherMsg'" >
+                                <span v-if="msg.nombre !== userStore.username" class="userMsg">
+                                    {{ msg.nombre }}
+                                </span>
+                                <p>{{ msg.texto }}</p>
+                            </div>
 
                         </div>
                     </div>
@@ -201,13 +200,4 @@ function sendMsg(){
 </template>
 
 <style scoped>
-/* el aviso de la máquina flota en la pantalla y no mueve el mapa */
-.aviso-maquina {
-    position: fixed;
-    top: 30%;
-    left: 40%;
-    transform: translateX(-50%);
-    margin: 0;
-    z-index: 10;
-}
 </style>

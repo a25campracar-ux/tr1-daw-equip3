@@ -21,8 +21,32 @@ export function crearMaquinas(escena, capaObjetos) {
             (obj.width || 0) + margen * 2,
             (obj.height || 0) + margen * 2
         );
+        // Creamos el aviso de jugar encima de la maquina
+        const aviso = escena.add.text(
+            obj.x + (obj.width || 0) / 2, //calculamos el centro de la maquina
+            obj.y - 10, //lo colocamos un poco por encima 
+            'Pulsa E para jugar',
+            {
+                fontSize: '10px',
+                fontFamily: '"Press Start 2P"',
+                color: '#ffffff',
+                backgroundColor: '#392078',
+                padding: {
+                    x: 8,
+                    y: 6
+                }
+            }
+        ).setOrigin(0.5, 1);
 
-        escena.maquinas.push({ id: 'pantalla-' + obj.id, rect });
+        aviso.setDepth(10);
+        aviso.setVisible(false);//de primeras no se ve el aviso hasta que se acerca
+
+        // Guardamos el aviso junto con la máquina
+        escena.maquinas.push({
+            id: 'pantalla-' + obj.id,
+            rect,
+            aviso
+        });
     });
 }
 
@@ -37,7 +61,18 @@ export function comprobarMaquinas(escena) {
     ) || null;
 
     if (cerca?.id !== escena.maquinaActual?.id) {
+        // Ocultamos el aviso de la máquina anterior
+        if (escena.maquinaActual) {
+            escena.maquinaActual.aviso.setVisible(false);
+        }
+
         escena.maquinaActual = cerca;
+
+        // Mostramos el aviso de la nueva máquina
+        if (cerca) {
+            cerca.aviso.setVisible(true);
+        }
+        
         escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id } : null);
     }
 }
