@@ -11,26 +11,24 @@ const socketStore = useSocketStore()
 
 const username = ref('')
 
-const characters = ['char-1', 'char-2']
-const currentcharacterIndex = ref(0)
+const characters = [
+  'char-1',
+  'char-2',
+  'char-3',
+  'char-4',
+  'char-5',
+  'char-6',
+];
 
-const characterImages = import.meta.glob(
-    '../assets/sprites/characters/*/*.png',
-    { eager: true, import: 'default' }
-)
+const currentcharacterIndex = ref(0);
 
-function getCharacterPreview(charName) {
-    const basePath = `../assets/sprites/characters/${charName}`
-    return (
-        characterImages[`${basePath}/cover.png`] ||
-        ''
-    )
-}
+const currentCharacterName = computed(() => {
+  return characters[currentcharacterIndex.value];
+});
 
-const currentCharacterName = computed(() => characters[currentcharacterIndex.value])
-const currentCharacterImage = computed(() =>
-    getCharacterPreview(currentCharacterName.value)
-)
+const currentCharacterImage = computed(() => {
+    return `/assets/sprites/${currentCharacterName.value}/cover.png`
+});
 
 function prevcharacter() {
   currentcharacterIndex.value =
@@ -45,14 +43,12 @@ function enter() {
     if (!username.value.trim()) return
 
     userStore.setUsername(username.value.trim())
-    socketStore.join(username.value.trim())
+    userStore.setCharacter(currentCharacterName.value);
+    socketStore.join(username.value.trim(), userStore.character);
 
     router.push('/lobbies')
 }
 
-console.log('keys:', Object.keys(characterImages))
-console.log('target:', `../assets/sprites/characters/${currentCharacterName.value}/cover.png`)
-console.log('value:', currentCharacterImage.value)
 </script>
 
 <template>
@@ -78,12 +74,10 @@ console.log('value:', currentCharacterImage.value)
             <button type="button" class="arrow-btn" @click="prevcharacter">&lt;</button>
             <div class="character-box">
               <img
-                v-if="currentCharacterImage"
                 :src="currentCharacterImage"
                 :alt="currentCharacterName"
                 class="character-img"
               />
-              <span v-else class="character-placeholder">{{  }}</span>
             </div>
             <button type="button" class="arrow-btn" @click="nextcharacter">&gt;</button>
           </div>

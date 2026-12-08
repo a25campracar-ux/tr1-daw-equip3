@@ -57,8 +57,11 @@ export const useSocketStore = defineStore('socket', () => {
         datosSala.value = datos
     });
 
-    function join(name) {
-        socket.emit('join', name);
+    function join(name, character) {
+        socket.emit('join', {
+            name,
+            character
+        });
     }
 
     function joinSala(nuevaSala) {

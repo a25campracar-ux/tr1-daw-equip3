@@ -18,10 +18,16 @@ export class ArcadeScene extends Phaser.Scene {
         this.load.tilemapTiledJSON('mapa_arcade', '/assets/maps/mapa.json');
 
         // Personaje
-        this.load.spritesheet('george', '/assets/sprites/george.png', {
-            frameWidth: 48,
-            frameHeight: 48
-        });
+        for(let i = 1; i <= 6; i++){
+            this.load.spritesheet(
+                `char-${i}`,
+                `/assets/sprites/char-${i}/spritesheet.png`,
+                {
+                    frameWidth: 48,
+                    frameHeight: 48
+                }
+            );
+        }
     }
 
     create() {
@@ -142,7 +148,13 @@ export class ArcadeScene extends Phaser.Scene {
             const cx = obj.x + (obj.width || 0) / 2;
             const cy = obj.y + (obj.height || 0) / 2;
 
-            this.jugador = this.physics.add.sprite(cx, cy, 'george', 0);
+            this.character = this.character || 'char-1';
+            this.jugador = this.physics.add.sprite(
+                cx, 
+                cy, 
+                this.character, 
+                0
+            );
             this.jugador.setDepth(2);
 
             this.jugador.body.setSize(16, 12);
@@ -260,16 +272,21 @@ export class ArcadeScene extends Phaser.Scene {
             { clau: 'caminar-dreta', frames: [3, 7, 11, 15] }
         ];
 
-        dirs.forEach((d) => {
-            this.anims.create({
-                key: d.clau,
-                frames: this.anims.generateFrameNumbers('george', {
-                    frames: d.frames
-                }),
-                frameRate: 8,
-                repeat: -1
+        //creem les animacions per cadascun dels 6 spritesheets
+        for (let i = 1; i <= 6; i++) {
+            const character = `char-${i}`;
+
+            dirs.forEach((d) => {
+                this.anims.create({
+                    key: `${character}-${d.clau}`,
+                    frames: this.anims.generateFrameNumbers(character, {
+                        frames: d.frames
+                    }),
+                    frameRate: 8,
+                    repeat: -1
+                });
             });
-        });
+        }
     }
 
 
@@ -280,7 +297,13 @@ export class ArcadeScene extends Phaser.Scene {
             return;
         }
 
-        const sprite = this.add.sprite(datos.x, datos.y, 'george', 0);
+        const character = datos.character || 'char-1';
+        const sprite = this.add.sprite(
+            datos.x,
+            datos.y,
+            character,
+            0
+        );
         sprite.setDepth(1);
 
         const etiqueta = this.add.text(datos.x, datos.y - 28, datos.nombre, {
@@ -323,8 +346,13 @@ export class ArcadeScene extends Phaser.Scene {
 
         jugador.etiqueta.setPosition(datos.x, datos.y - 28);
 
+        const character = datos.character || 'char-1';
+
         if (datos.moviendose) {
-        jugador.sprite.anims.play(`caminar-${datos.direccio}`, true);
+            jugador.sprite.anims.play(
+                `${character}-caminar-${datos.direccio}`,
+                true
+            );
         } else {
             jugador.sprite.anims.stop();
             jugador.sprite.setFrame(this.frameQuiets[datos.direccio]);
@@ -397,7 +425,10 @@ export class ArcadeScene extends Phaser.Scene {
                 this.direccio = vy < 0 ? 'amunt' : 'avall';
             }
 
-            this.jugador.anims.play(`caminar-${this.direccio}`, true);
+            this.jugador.anims.play(
+                `${this.character}-caminar-${this.direccio}`,
+                true
+            );
         } else {
             this.jugador.anims.stop();
             this.jugador.setFrame(this.frameQuiets[this.direccio]);
