@@ -59,6 +59,25 @@ function obtenerJugadoresSala(salaId, excluirId){
 
 const partidas = {}; // una partida por cada máquina
 
+// jocs que ja es poden jugar (propietat 'joc' de les pantalles a Tiled)
+const JUEGOS = ['tresEnRaya', 'pinturillo'];
+
+// 'idSala/pinturillo-21' -> 'pinturillo'
+function juegoDeMaquina(maquinaKey) {
+    const maquina = maquinaKey.split('/')[1] || '';
+    return maquina.split('-')[0];
+}
+
+// esborrar les partides (i els rellotges) de totes les màquines d'una sala
+function borrarPartidasDeSala(salaId) {
+    for (const key in partidas) {
+        if (key.startsWith(salaId + '/')) {
+            limpiarTimerPinturillo(key);
+            delete partidas[key];
+        }
+    }
+}
+
 // devuelve la partida de una máquina (si no existe, la crea)
 function getPartida(maquina) {
     if (!partidas[maquina]) {
@@ -163,7 +182,7 @@ function salirDeMaquina(socket, user) {
     const jugadoresAhora = [partida.X, partida.O].filter(j => j !== null).length;
 
     // Si queda uno avisamos de que esta esperando
-    if (jugadoresAntes === 2 && jugadoresAhora === 1) {
+    if (partida.tipo === 'tresraya' && jugadoresAntes === 2 && jugadoresAhora === 1) {
         const jugadorEsperando = partida.X || partida.O;
 
         io.to(user.sala).emit('mensaje', {
@@ -197,7 +216,8 @@ function treureUsuariDeSalaActual(socket) {
         salaActual.players = salaActual.players.filter((id) => id !== socket.id);
         if (salaActual.players.length === 0) {
             delete rooms[salaActual.id];
-            borrarRegistro(salaActual.id);
+            borrarRegistro(salaActual.id); // el registre de partides mor amb la sala
+            borrarPartidasDeSala(salaActual.id);
         }
     }
 
@@ -209,13 +229,25 @@ function treureUsuariDeSalaActual(socket) {
 }
 
 // guardar el resultado de una partida y enviarlo a la sala
-function terminarPartida(sala, minijuego, ganador, perdedor, empate) {
-    guardarPartida(sala, minijuego, ganador, perdedor, empate);
+// ganadores i perdedores: llistes de jugadors { id, nombre }
+function terminarPartida(sala, minijuego, ganadores, perdedores, empate) {
+    guardarPartida(
+        sala,
+        minijuego,
+        ganadores.map((j) => j.nombre),
+        perdedores.map((j) => j.nombre),
+        empate
+    );
 
     if (!empate) {
-        sumarVictoria(ganador);
-        sumarDerrota(perdedor);
+        ganadores.forEach((j) => sumarVictoria(j.nombre));
+        perdedores.forEach((j) => sumarDerrota(j.nombre));
     }
+
+    // cada jugador rep les seves victòries i derrotes actualitzades
+    [...ganadores, ...perdedores].forEach((j) => {
+        io.to(j.id).emit('misEstadisticas', verEstadisticas(j.nombre));
+    });
 
     io.to(sala).emit('registro', verRegistro(sala));
 }
@@ -389,6 +421,7 @@ io.on('connection', (socket) => {
         const user = users[socket.id];
         if (!user || !user.sala) return; // tiene que estar en una sala
         if (typeof maquina !== 'string' || maquina === '') return;
+        if (!JUEGOS.includes(maquina.split('-')[0])) return; // màquina sense joc
 
         // la partida es de esa máquina EN ESA SALA (otra sala tiene otra partida)
         maquina = user.sala + '/' + maquina;
@@ -483,11 +516,11 @@ io.on('connection', (socket) => {
 
             // guardar el resultado: gana el que tiene el turno, pierde el otro
             const perdedor = partida.turno === 'X' ? partida.O : partida.X;
-            terminarPartida(user.sala, 'tresraya', jugador.nombre, perdedor.nombre, false);
+            terminarPartida(user.sala, 'tresraya', [jugador], [perdedor], false);
         } else if (!partida.tablero.includes('')) {
             // no quedan huecos
             partida.ganador = 'empate';
-            terminarPartida(user.sala, 'tresraya', partida.X.nombre, partida.O.nombre, true);
+            terminarPartida(user.sala, 'tresraya', [partida.X], [partida.O], true);
         } else {
             // la partida sigue: cambiar el turno
             if (partida.turno === 'X') {
@@ -678,7 +711,7 @@ const PALABRAS_PINTURILLO = [
 const timersPinturillo = {};
 
 function esMaquinaPinturillo(maquinaKey) {
-    return maquinaKey.toLowerCase().includes('pinturillo');
+    return juegoDeMaquina(maquinaKey) === 'pinturillo';
 }
 
 function crearPista(palabra) {

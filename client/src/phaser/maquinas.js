@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 
+// jocs que ja funcionen (han de coincidir amb JUEGOS del servidor)
+const JOCS_DISPONIBLES = ['tresEnRaya', 'pinturillo'];
+
 // Busca en la capa de objetos de Tiled las máquinas y guarda su zona de cercanía
 export function crearMaquinas(escena, capaObjetos) {
     escena.maquinas = [];
@@ -14,6 +17,10 @@ export function crearMaquinas(escena, capaObjetos) {
         );
         if (!esPantalla) return;
 
+        // quin joc té la màquina (propietat 'joc' a Tiled)
+        const joc = (obj.properties || []).find((p) => p.name === 'joc')?.value || '';
+        const disponible = JOCS_DISPONIBLES.includes(joc);
+
         // un rectángulo más grande que la máquina
         const rect = new Phaser.Geom.Rectangle(
             obj.x - margen,
@@ -25,7 +32,7 @@ export function crearMaquinas(escena, capaObjetos) {
         const aviso = escena.add.text(
             obj.x + (obj.width || 0) / 2, //calculamos el centro de la maquina
             obj.y - 10, //lo colocamos un poco por encima 
-            'Pulsa E para jugar',
+            disponible ? 'Pulsa E para jugar' : 'Próximamente',
             {
                 fontSize: '10px',
                 fontFamily: '"Press Start 2P"',
@@ -43,7 +50,9 @@ export function crearMaquinas(escena, capaObjetos) {
 
         // Guardamos el aviso junto con la máquina
         escena.maquinas.push({
-            id: 'pantalla-' + obj.id,
+            id: joc + '-' + obj.id, // p. ex. 'pinturillo-21'
+            joc,
+            disponible,
             rect,
             aviso
         });
@@ -73,6 +82,6 @@ export function comprobarMaquinas(escena) {
             cerca.aviso.setVisible(true);
         }
         
-        escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id } : null);
+        escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id, joc: cerca.joc, disponible: cerca.disponible } : null);
     }
 }

@@ -42,6 +42,7 @@ function tecla(e) {
     if (e.key.toLowerCase() !== 'e' || e.repeat) return
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return // estoy escribiendo
     if (!maquinaCerca.value || socketStore.maquina) return
+    if (!maquinaCerca.value.disponible) return // màquina sense joc encara
 
     socketStore.entrarMaquina(maquinaCerca.value.id)
 }
@@ -53,7 +54,24 @@ onMounted(() => {
 
     window.addEventListener('keydown', tecla);
     socketStore.pedirUsuarios(); //para saber en que sala estoy
+    socketStore.pedirEstadisticas(); // victòries i derrotes (BD)
+    socketStore.pedirRegistro(); // partides jugades en aquesta sala
 });
+
+// noms dels minijocs per al registre
+const nombresJuegos = { tresraya: '3 en raya', pinturillo: 'Pinturillo' };
+
+// text d'una partida del registre
+function textoPartida(p) {
+    const juego = nombresJuegos[p.minijuego] || p.minijuego;
+    const todos = [...p.ganadores, ...p.perdedores].join(', ');
+    if (p.empate) return juego + ': empate (' + todos + ')';
+    return juego + ': gana ' + p.ganadores.join(' y ') + ' (' + todos + ')';
+}
+
+function horaPartida(p) {
+    return new Date(p.hora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
 
 onUnmounted(() => window.removeEventListener('keydown', tecla))
 
@@ -108,6 +126,9 @@ function salirChat() {
                     <div class="room-user">
                         <i class="pi pi-user"></i>
                         <span>{{ userStore.username }}</span>
+                        <span class="room-stats" title="Victorias / derrotas">
+                            🏆 {{ socketStore.estadisticas.victorias }} · ✖ {{ socketStore.estadisticas.derrotas }}
+                        </span>
                      </div>
 
                     <Button icon="pi pi-bars" class="menu-button" @click="visible = true" />
@@ -148,6 +169,20 @@ function salirChat() {
                         </div>
                     </div>
 
+                    <!-- REGISTRO DE PARTIDAS DE LA SALA -->
+                    <div class="registro-partidas">
+                        <h3>Partidas de la sala</h3>
+                        <p v-if="socketStore.registro.length === 0" class="registro-vacio">
+                            Todavía no se ha jugado ninguna partida.
+                        </p>
+                        <ul v-else>
+                            <li v-for="(p, i) in socketStore.registro" :key="i">
+                                <span class="registro-hora">{{ horaPartida(p) }}</span>
+                                {{ textoPartida(p) }}
+                            </li>
+                        </ul>
+                    </div>
+
                     <!-- FOOTER -->
                     <div class="drawer-footer">
                         <div v-if="esPrivada" class="room-code">
@@ -178,7 +213,9 @@ function salirChat() {
                         @canvi-maquina="maquinaCerca = $event"
                     />
                 </section>
-                <TresEnRaya v-if="socketStore.maquina" @cerrar="socketStore.salirMaquina()" />
+                <!-- cada màquina obre el seu joc -->
+                <TresEnRaya v-if="socketStore.maquina && socketStore.partida?.tipo === 'tresraya'" @cerrar="socketStore.salirMaquina()" />
+                <Pinturillo v-else-if="socketStore.maquina && socketStore.partida?.tipo === 'pinturillo'" @cerrar="socketStore.salirMaquina()" />
 
                 <section class="chat-container">
                     <h2>Chat</h2>
@@ -212,4 +249,37 @@ function salirChat() {
 </template>
 
 <style scoped>
+.room-stats {
+    margin-left: 10px;
+    font-size: 0.8em;
+    opacity: 0.85;
+}
+
+.registro-partidas {
+    margin-top: 20px;
+}
+
+.registro-partidas ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 0.85em;
+}
+
+.registro-partidas li {
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.registro-hora {
+    opacity: 0.6;
+    margin-right: 6px;
+}
+
+.registro-vacio {
+    font-size: 0.85em;
+    opacity: 0.7;
+}
 </style>

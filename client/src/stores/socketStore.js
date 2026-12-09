@@ -12,6 +12,9 @@ export const useSocketStore = defineStore('socket', () => {
     const partida = ref(null);
     const maquina = ref(null);
 
+    const estadisticas = ref({ victorias: 0, derrotas: 0 }); // les meves, guardades a la BD
+    const registro = ref([]); // partides de la sala (moren amb la sala)
+
     //Id de la connexio
     const socketId = ref(socket.id);
 
@@ -33,6 +36,7 @@ export const useSocketStore = defineStore('socket', () => {
             if (yo.sala !== sala.value) {
                 mensajes.value = []; // he cambiado de sala: chat nuevo
                 datosSala.value = null;
+                registro.value = []; // i registre nou
             }
 
             sala.value = yo.sala;
@@ -42,6 +46,14 @@ export const useSocketStore = defineStore('socket', () => {
                 partida.value = null; // ya no estoy en ninguna máquina
             }
         }
+    });
+
+    socket.on('misEstadisticas', (datos) => {
+        if (datos) estadisticas.value = datos;
+    });
+
+    socket.on('registro', (lista) => {
+        registro.value = lista;
     });
 
     socket.on('mensaje', (msg) => {
@@ -72,6 +84,15 @@ export const useSocketStore = defineStore('socket', () => {
     // pedir al servidor la lista de usuarios (así sé en qué sala estoy)
     function pedirUsuarios() {
         socket.emit('getUsers');
+    }
+
+    // demanar les meves victòries/derrotes i el registre de la sala
+    function pedirEstadisticas() {
+        socket.emit('misEstadisticas');
+    }
+
+    function pedirRegistro() {
+        socket.emit('registro');
     }
 
     function enviarMensaje(texto) {
@@ -121,5 +142,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('pinturillo:intento', texto);
     }
 
-    return { socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento, unirsePinturillo, emitirTrazo, limpiarPizarra, enviarIntentoPinturillo };
+    return { estadisticas, registro, pedirEstadisticas, pedirRegistro, socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento, unirsePinturillo, emitirTrazo, limpiarPizarra, enviarIntentoPinturillo };
 });
