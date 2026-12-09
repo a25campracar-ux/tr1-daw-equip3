@@ -69,6 +69,23 @@ function juegoDeMaquina(maquinaKey) {
     return maquina.split('-')[0];
 }
 
+// aviso de que alguien espera para jugar, con la máquina para el botón Unirse
+// 'idSala/pinturillo-21' -> el cliente recibe 'pinturillo-21'
+function avisoEspera(sala, maquinaKey, jugador, texto) {
+    io.to(sala).emit('mensaje', {
+        tipo: 'espera',
+        texto: texto,
+        maquina: maquinaKey.split('/')[1],
+        juego: juegoDeMaquina(maquinaKey),
+        jugador: jugador
+    });
+}
+
+// la partida ya no espera a nadie (llena, empezada o vacía): se quita el botón Unirse
+function cerrarAviso(maquinaKey) {
+    io.to(maquinaKey.split('/')[0]).emit('avisoCerrado', maquinaKey.split('/')[1]);
+}
+
 // esborrar les partides (i els rellotges) de totes les màquines d'una sala
 function borrarPartidasDeSala(salaId) {
     for (const key in partidas) {
@@ -179,10 +196,13 @@ function salirDeMaquina(socket, user) {
     if (partida.tipo === 'tresraya' && jugadoresAntes === 2 && jugadoresAhora === 1) {
         const jugadorEsperando = partida.X || partida.O;
 
-        io.to(user.sala).emit('mensaje', {
-            tipo: 'espera',
-            texto: jugadorEsperando.nombre + ' está esperando a otro jugador para empezar el 3 en raya.'
-        });
+        avisoEspera(user.sala, maquinaActual, jugadorEsperando.nombre,
+            jugadorEsperando.nombre + ' está esperando a otro jugador para empezar el 3 en raya.');
+    }
+
+    // ya no queda nadie esperando
+    if (partida.tipo === 'tresraya' && jugadoresAhora === 0) {
+        cerrarAviso(maquinaActual);
     }
 
     user.maquina = null;
@@ -249,7 +269,7 @@ function terminarPartida(sala, minijuego, ganadores, perdedores, empate) {
 io.on('connection', (socket) => {
     console.log('Usuario conectado');
 
-    socket.on('join', (data) => {
+    socket.on('join', (data, respuesta) => {
         const name = data?.name;
         const character= data?.character;
 
@@ -269,7 +289,21 @@ io.on('connection', (socket) => {
         if (name.trim().length > 20) return; // igual que el límite del login
         socket.emit('salasActualizadas', getPublicRooms());
 
-        if (users[socket.id]) return; // ya había entrado (no borrar su sala)
+        if (users[socket.id]) { // ya había entrado (no borrar su sala)
+            if (typeof respuesta === 'function') respuesta({ ok: true });
+            return;
+        }
+
+        // no puede haber dos usuarios conectados con el mismo nombre
+        const nombreOcupado = Object.values(users).some(
+            (u) => u.name.toLowerCase() === name.trim().toLowerCase()
+        );
+        if (nombreOcupado) {
+            if (typeof respuesta === 'function') {
+                respuesta({ ok: false, error: 'Ya hay alguien conectado con este nombre' });
+            }
+            return;
+        }
 
         users[socket.id] = { 
             name: name.trim(), 
@@ -284,6 +318,8 @@ io.on('connection', (socket) => {
 
         buscarUsuario(name.trim()); // guardar el usuario en la base de datos
         sendUsers();
+
+        if (typeof respuesta === 'function') respuesta({ ok: true });
     });
 
     // el cliente pide la lista de usuarios (por si se perdió el último aviso)
@@ -467,13 +503,12 @@ io.on('connection', (socket) => {
         const jugadoresAhora = [partida.X, partida.O].filter(j => j !== null).length;
 
         if (jugadoresAntes === 0 && jugadoresAhora === 1) { // si hay un jugador esperando envia lanotif
-            io.to(user.sala).emit('mensaje', {
-                tipo: 'espera',
-                texto: user.name + ' está esperando a otro jugador para empezar el 3 en raya.'
-            });
+            avisoEspera(user.sala, user.maquina, user.name,
+                user.name + ' está esperando a otro jugador para empezar el 3 en raya.');
         }
 
         if (jugadoresAntes === 1 && jugadoresAhora === 2) { // si hay 2 jugadores envia la notificacion al chat
+            cerrarAviso(user.maquina);
             io.to(user.sala).emit('mensaje', {
                 tipo: 'sistema',
                 texto: '¡Ya hay dos jugadores! El 3 en raya puede comenzar.'
@@ -612,6 +647,15 @@ io.on('connection', (socket) => {
         const yaEsta = partida.jugadores.some((j) => j.id === socket.id);
         if (!yaEsta) {
             partida.jugadores.push({ id: socket.id, nombre: user.name, puntos: 0 });
+
+            // el primero que se apunta avisa a la sala, como en el 3 en raya
+            if (partida.jugadores.length === 1) {
+                avisoEspera(user.sala, user.maquina, user.name,
+                    user.name + ' está esperando jugadores para el Pinturillo (de 2 a 7).');
+            }
+            if (partida.jugadores.length === MAX_JUGADORES) {
+                cerrarAviso(user.maquina); // ya está llena
+            }
         }
 
         sendPartida(user.maquina);
@@ -890,6 +934,7 @@ function empezarPinturillo(maquinaKey, partida) {
     }];
 
     partida.estado = 'dibujando';
+    cerrarAviso(maquinaKey); // ya ha empezado
     io.to('maquina:' + maquinaKey).emit('pinturillo:lienzo', []); // pizarra en blanco
     empezarTurno(maquinaKey, partida);
 }
@@ -1078,6 +1123,7 @@ function dejarPinturillo(id, maquinaKey, partida) {
 
     const enPartida = ['dibujando', 'votando', 'adivinando'].includes(partida.estado);
     if (!enPartida) {
+        if (partida.jugadores.length === 0) cerrarAviso(maquinaKey); // se han ido todos
         sendPinturillo(maquinaKey);
         return;
     }

@@ -9,6 +9,7 @@ import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import TresEnRaya from '../components/TresEnRaya.vue'
 import Pinturillo from '../components/Pinturillo.vue'
+import MenuJuegos from '../components/MenuJuegos.vue'
 import { useSocketStore } from '../stores/socketStore'
 import Notificacion from '../components/Notificacion.vue'
 
@@ -24,6 +25,7 @@ const esPrivada = computed(() => {
 });
 
 const maquinaCerca = ref(null); // la máquina que tengo cerca (o null)
+const menuMaquina = ref(null); // número de la máquina con el menú abierto (o null)
 const capacidadSala = 20;
 const message = ref('');
 const usersConnected = computed(() => {
@@ -37,14 +39,37 @@ const usersConnected = computed(() => {
 });
 
 
-// al pulsar E cerca de una máquina, se abre el juego
+// al pulsar E cerca de una máquina, se abre su juego o el menú de minijuegos
 function tecla(e) {
     if (e.key.toLowerCase() !== 'e' || e.repeat) return
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return // estoy escribiendo
-    if (!maquinaCerca.value || socketStore.maquina) return
-    if (!maquinaCerca.value.disponible) return // màquina sense joc encara
+    if (!maquinaCerca.value || socketStore.maquina || menuMaquina.value) return
 
-    socketStore.entrarMaquina(maquinaCerca.value.id)
+    const numero = maquinaCerca.value.id.split('-')[1] // 'maquina-21' -> '21'
+
+    if (maquinaCerca.value.joc === 'tresEnRaya' || maquinaCerca.value.joc === 'pinturillo') {
+        socketStore.entrarMaquina(maquinaCerca.value.joc + '-' + numero)
+    } else {
+        menuMaquina.value = numero
+    }
+}
+
+// cada máquina tiene su partida de cada juego: 'pinturillo-21', 'tresEnRaya-21'...
+function elegirJuego(juego) {
+    socketStore.entrarMaquina(juego + '-' + menuMaquina.value)
+    menuMaquina.value = null
+}
+
+// el botón Unirse solo sale si la partida sigue esperando
+function puedeUnirse(msg) {
+    if (!msg.maquina || msg.cerrado) return false // llena o ya ha empezado
+    if (msg.jugador === userStore.username) return false // el aviso es mío
+    return socketStore.maquina !== socketStore.sala + '/' + msg.maquina // ya estoy dentro
+}
+
+function unirseDesdeChat(msg) {
+    menuMaquina.value = null
+    socketStore.unirsePartida(msg.maquina, msg.juego)
 }
 
 onMounted(() => {
@@ -209,12 +234,15 @@ function salirChat() {
                                        
                     <PhaserCanvas
                         :username="userStore.username"
-                        :bloqueado="!!socketStore.maquina"
+                        :bloqueado="!!socketStore.maquina || !!menuMaquina"
                         @canvi-zona="zonaActiva = $event"
                         @canvi-maquina="maquinaCerca = $event"
                     />
                 </section>
-                <!-- cada màquina obre el seu joc -->
+                <!-- menú de minijuegos -->
+                <MenuJuegos v-if="menuMaquina !== null && !socketStore.maquina" @elegir="elegirJuego" @cerrar="menuMaquina = null" />
+
+                <!-- el juego elegido -->
                 <TresEnRaya v-if="socketStore.maquina && socketStore.partida?.tipo === 'tresraya'" @cerrar="socketStore.salirMaquina()" />
                 <Pinturillo v-else-if="socketStore.maquina && socketStore.partida?.tipo === 'pinturillo'" @cerrar="socketStore.salirMaquina()" />
 
@@ -225,7 +253,10 @@ function salirChat() {
                     <div class="chatMsg">
                         <template v-for="(msg, index) in socketStore.mensajes" :key="index">
                              <!-- Notificaciones -->
-                            <Notificacion v-if="msg.tipo" :texto="msg.texto" :tipo="msg.tipo" />
+                            <div v-if="msg.tipo" class="aviso-chat">
+                                <Notificacion :texto="msg.texto" :tipo="msg.tipo" />
+                                <Button v-if="puedeUnirse(msg)" label="Unirse" size="small" class="btn-unirse" @click="unirseDesdeChat(msg)" />
+                            </div>
 
                             <!-- Mensajes normales -->
                             <div v-else class="message" :class="msg.nombre === userStore.username ? 'myMsg' : 'otherMsg'" >
@@ -250,6 +281,18 @@ function salirChat() {
 </template>
 
 <style scoped>
+.aviso-chat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-unirse {
+    padding: 2px 12px;
+    font-size: 12px;
+}
+
 .room-stats {
     margin-left: 10px;
     font-size: 0.8em;

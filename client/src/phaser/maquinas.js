@@ -1,8 +1,5 @@
 import Phaser from 'phaser';
 
-// jocs que ja funcionen (han de coincidir amb JUEGOS del servidor)
-const JOCS_DISPONIBLES = ['tresEnRaya', 'pinturillo'];
-
 // Busca en la capa de objetos de Tiled las máquinas y guarda su zona de cercanía
 export function crearMaquinas(escena, capaObjetos) {
     escena.maquinas = [];
@@ -17,9 +14,8 @@ export function crearMaquinas(escena, capaObjetos) {
         );
         if (!esPantalla) return;
 
-        // quin joc té la màquina (propietat 'joc' a Tiled)
-        const joc = (obj.properties || []).find((p) => p.name === 'joc')?.value || '';
-        const disponible = JOCS_DISPONIBLES.includes(joc);
+        // 'menu' abre el menú de minijuegos, si no es el nombre del juego
+        const joc = (obj.properties || []).find((p) => p.name === 'joc')?.value || 'menu';
 
         // un rectángulo más grande que la máquina
         const rect = new Phaser.Geom.Rectangle(
@@ -32,7 +28,7 @@ export function crearMaquinas(escena, capaObjetos) {
         const aviso = escena.add.text(
             obj.x + (obj.width || 0) / 2, //calculamos el centro de la maquina
             obj.y - 10, //lo colocamos un poco por encima 
-            disponible ? 'Pulsa E para jugar' : 'Próximamente',
+            'Pulsa E para jugar',
             {
                 fontSize: '10px',
                 fontFamily: '"Press Start 2P"',
@@ -50,9 +46,8 @@ export function crearMaquinas(escena, capaObjetos) {
 
         // Guardamos el aviso junto con la máquina
         escena.maquinas.push({
-            id: joc + '-' + obj.id, // p. ex. 'pinturillo-21'
+            id: 'maquina-' + obj.id,
             joc,
-            disponible,
             rect,
             aviso
         });
@@ -65,9 +60,19 @@ export function comprobarMaquinas(escena) {
 
     const peuY = escena.jugador.y + 14; // los pies de George
 
-    const cerca = escena.maquinas.find((m) =>
-        Phaser.Geom.Rectangle.Contains(m.rect, escena.jugador.x, peuY)
-    ) || null;
+    // hay máquinas pegadas y sus zonas se solapan: nos quedamos con la más cercana
+    let cerca = null;
+    let distanciaCerca = Infinity;
+
+    escena.maquinas.forEach((m) => {
+        if (!Phaser.Geom.Rectangle.Contains(m.rect, escena.jugador.x, peuY)) return;
+
+        const distancia = Phaser.Math.Distance.Between(escena.jugador.x, peuY, m.rect.centerX, m.rect.centerY);
+        if (distancia < distanciaCerca) {
+            distanciaCerca = distancia;
+            cerca = m;
+        }
+    });
 
     if (cerca?.id !== escena.maquinaActual?.id) {
         // Ocultamos el aviso de la máquina anterior
@@ -82,6 +87,6 @@ export function comprobarMaquinas(escena) {
             cerca.aviso.setVisible(true);
         }
         
-        escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id, joc: cerca.joc, disponible: cerca.disponible } : null);
+        escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id, joc: cerca.joc } : null);
     }
 }
