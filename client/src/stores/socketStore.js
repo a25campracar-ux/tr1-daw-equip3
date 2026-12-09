@@ -133,8 +133,20 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('pinturillo:trazo', trazo);
     }
 
-    function limpiarPizarra() {
-        socket.emit('pinturillo:limpiar');
+    function empezarPinturillo() {
+        socket.emit('pinturillo:empezar');
+    }
+
+    function terminarTurnoPinturillo() {
+        socket.emit('pinturillo:listo');
+    }
+
+    function votarPinturillo(id) {
+        socket.emit('pinturillo:votar', id); // id del jugador o 'nadie'
+    }
+
+    function pedirLienzo() {
+        socket.emit('pinturillo:pedirLienzo');
     }
 
     function enviarIntentoPinturillo(texto) {
@@ -142,5 +154,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('pinturillo:intento', texto);
     }
 
-    return { estadisticas, registro, pedirEstadisticas, pedirRegistro, socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento, unirsePinturillo, emitirTrazo, limpiarPizarra, enviarIntentoPinturillo };
+    return { estadisticas, registro, pedirEstadisticas, pedirRegistro, socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento, unirsePinturillo, emitirTrazo, enviarIntentoPinturillo, empezarPinturillo, terminarTurnoPinturillo, votarPinturillo, pedirLienzo };
 });

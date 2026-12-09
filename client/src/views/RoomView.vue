@@ -59,13 +59,14 @@ onMounted(() => {
 });
 
 // noms dels minijocs per al registre
-const nombresJuegos = { tresraya: '3 en raya', pinturillo: 'Pinturillo' };
+const nombresJuegos = { tresraya: '3 en raya', pinturillo: 'Pinturillo impostor' };
 
 // text d'una partida del registre
 function textoPartida(p) {
     const juego = nombresJuegos[p.minijuego] || p.minijuego;
     const todos = [...p.ganadores, ...p.perdedores].join(', ');
     if (p.empate) return juego + ': empate (' + todos + ')';
+    if (p.ganadores.length === 0) return juego + ': nadie gana (' + todos + ')';
     return juego + ': gana ' + p.ganadores.join(' y ') + ' (' + todos + ')';
 }
 

@@ -3,6 +3,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const { buscarUsuario, sumarVictoria, sumarDerrota, verEstadisticas } = require('./db');
 const { guardarPartida, verRegistro, borrarRegistro } = require('./registro');
+const { palabras } = require('./palabras'); // palabras del pinturillo con impostor
 
 const app = express();
 const server = http.createServer(app);
@@ -120,7 +121,15 @@ function buscarLinea(tablero) {
 // enviar la partida a todos los que están en la máquina
 // (la room empieza por 'maquina:' para no mezclarla con las salas)
 function sendPartida(maquina) {
-    io.to('maquina:' + maquina).emit('partida', getPartida(maquina));
+    const partida = getPartida(maquina);
+
+    // el pinturillo se envía a cada uno por separado (el impostor no ve la palabra)
+    if (partida.tipo === 'pinturillo') {
+        sendPinturillo(maquina);
+        return;
+    }
+
+    io.to('maquina:' + maquina).emit('partida', partida);
 }
 
 // dejar la partida lista para empezar de nuevo
@@ -136,22 +145,7 @@ function dejarPartida(id, maquina) {
     const partida = getPartida(maquina);
 
     if (partida.tipo === 'pinturillo') {
-        const eraDibujante = partida.dibujante && partida.dibujante.id === id;
-        partida.jugadores = partida.jugadores.filter((j) => j.id !== id);
-
-        if (partida.jugadores.length < 2) {
-            limpiarTimerPinturillo(maquina);
-            partida.estado = 'esperando';
-            partida.dibujante = null;
-            partida.palabra = '';
-            partida.pista = '';
-            partida.tiempo = 60;
-        } else if (eraDibujante) {
-            elegirSiguienteTurno(maquina, partida);
-            return;
-        }
-
-        sendPartida(maquina);
+        dejarPinturillo(id, maquina, partida);
         return;
     }
 
@@ -603,110 +597,160 @@ io.on('connection', (socket) => {
         sendUsers();
     });
 
+    // ---------- PINTURILLO CON IMPOSTOR ----------
+
+    // apuntarse a la próxima partida de la máquina
     socket.on('pinturillo:unirse', () => {
-    const user = users[socket.id];
-    if (!user || !user.maquina) return;
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
 
-    const partida = getPartida(user.maquina);
-    if (partida.tipo !== 'pinturillo') return;
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo') return;
+        if (partida.estado !== 'esperando' && partida.estado !== 'final') return; // no se entra a media partida
+        if (partida.jugadores.length >= MAX_JUGADORES) return;
 
-    const yaEsta = partida.jugadores.some((j) => j.id === socket.id);
-    if (!yaEsta) {
-        partida.jugadores.push({
-            id: socket.id,
-            nombre: user.name,
-            puntos: 0,
-            haAcertado: false
-        });
-    }
-
-    if (partida.estado === 'esperando' && partida.jugadores.length >= 2) {
-        elegirSiguienteTurno(user.maquina, partida);
-    } else {
-        sendPartida(user.maquina);
-    }
-});
-
-socket.on('pinturillo:trazo', (trazo) => {
-    const user = users[socket.id];
-    if (!user || !user.maquina) return;
-
-    const partida = getPartida(user.maquina);
-    if (partida.tipo !== 'pinturillo') return;
-    if (!partida.dibujante || partida.dibujante.id !== socket.id) return;
-
-    socket.to('maquina:' + user.maquina).emit('pinturillo:trazo', trazo);
-});
-
-socket.on('pinturillo:limpiar', () => {
-    const user = users[socket.id];
-    if (!user || !user.maquina) return;
-
-    const partida = getPartida(user.maquina);
-    if (partida.tipo !== 'pinturillo') return;
-    if (!partida.dibujante || partida.dibujante.id !== socket.id) return;
-
-    socket.to('maquina:' + user.maquina).emit('pinturillo:limpiar');
-});
-
-socket.on('pinturillo:intento', (texto) => {
-    const user = users[socket.id];
-    if (!user || !user.maquina) return;
-    if (typeof texto !== 'string' || texto.trim() === '') return;
-
-    const partida = getPartida(user.maquina);
-    if (partida.tipo !== 'pinturillo' || partida.estado !== 'jugando') return;
-
-    if (partida.dibujante && partida.dibujante.id === socket.id) return;
-
-    const jugador = partida.jugadores.find((j) => j.id === socket.id);
-    if (!jugador || jugador.haAcertado) return;
-
-    const limpio = texto.trim();
-    const acerto = limpio.toUpperCase() === partida.palabra.toUpperCase();
-
-    if (acerto) {
-        jugador.haAcertado = true;
-        jugador.puntos += Math.max(10, partida.tiempo * 2);
-
-        const jugadorDibujante = partida.jugadores.find((j) => j.id === partida.dibujante.id);
-        if (jugadorDibujante) {
-            jugadorDibujante.puntos += 15;
+        const yaEsta = partida.jugadores.some((j) => j.id === socket.id);
+        if (!yaEsta) {
+            partida.jugadores.push({ id: socket.id, nombre: user.name, puntos: 0 });
         }
 
-        partida.mensajes.push({
-            autor: 'Sistema',
-            texto: `¡${user.name} ha acertado la palabra!`,
-            esAcierto: true
-        });
+        sendPartida(user.maquina);
+    });
 
-        const adivinadores = partida.jugadores.filter((j) => j.id !== partida.dibujante.id);
-        const todosAcertaron = adivinadores.length > 0 && adivinadores.every((j) => j.haAcertado);
+    // cualquier jugador apuntado puede empezar si hay suficientes
+    socket.on('pinturillo:empezar', () => {
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
 
-        if (todosAcertaron) {
-            elegirSiguienteTurno(user.maquina, partida);
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo') return;
+        if (partida.estado !== 'esperando' && partida.estado !== 'final') return;
+        if (!buscarJugador(partida, socket.id)) return; // tiene que estar apuntado
+        if (partida.jugadores.length < MIN_JUGADORES) return;
+
+        empezarPinturillo(user.maquina, partida);
+    });
+
+    // el que dibuja puede acabar su turno antes
+    socket.on('pinturillo:listo', () => {
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
+
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo' || partida.estado !== 'dibujando') return;
+        if (!partida.dibujante || partida.dibujante.id !== socket.id) return;
+        if (partida.dos) return; // con 2 el turno dura hasta que lo adivine
+
+        siguienteTurno(user.maquina, partida);
+    });
+
+    socket.on('pinturillo:trazo', (trazo) => {
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
+
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo' || partida.estado !== 'dibujando') return;
+        if (!partida.dibujante || partida.dibujante.id !== socket.id) return;
+
+        // comprobar que el trazo tiene sentido
+        if (!trazo || (trazo.tipo !== 'inicio' && trazo.tipo !== 'linea')) return;
+        if (typeof trazo.x !== 'number' || typeof trazo.y !== 'number') return;
+
+        // se guarda para quien abra la máquina más tarde
+        const limpio = {
+            tipo: trazo.tipo,
+            x: trazo.x,
+            y: trazo.y,
+            color: String(trazo.color),
+            grosor: Number(trazo.grosor) || 4
+        };
+        partida.trazos.push(limpio);
+        socket.to('maquina:' + user.maquina).emit('pinturillo:trazo', limpio);
+    });
+
+    // al abrir la máquina, el cliente pide todo lo que ya está dibujado
+    socket.on('pinturillo:pedirLienzo', () => {
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
+
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo') return;
+
+        socket.emit('pinturillo:lienzo', partida.trazos);
+    });
+
+    // votar a quién crees que es el impostor (o 'nadie')
+    socket.on('pinturillo:votar', (votado) => {
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
+
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo' || partida.estado !== 'votando') return;
+        if (!buscarJugador(partida, socket.id)) return; // solo votan los que juegan
+        if (partida.votos[socket.id] !== undefined) return; // ya ha votado
+        if (votado === socket.id) return; // no te puedes votar
+        if (votado !== 'nadie' && !buscarJugador(partida, votado)) return;
+
+        partida.votos[socket.id] = votado;
+
+        if (todosHanVotado(partida)) {
+            contarVotos(user.maquina, partida);
+        } else {
+            sendPartida(user.maquina);
+        }
+    });
+
+    // chat del juego (y el intento del impostor cuando le pillan)
+    socket.on('pinturillo:intento', (texto) => {
+        const user = users[socket.id];
+        if (!user || !user.maquina) return;
+        if (typeof texto !== 'string' || texto.trim() === '') return;
+        if (texto.length > 100) return;
+
+        const partida = getPartida(user.maquina);
+        if (partida.tipo !== 'pinturillo') return;
+
+        const limpio = texto.trim();
+        const acierta = diceLaPalabra(partida, limpio);
+
+        // con 2 jugadores, el que adivina prueba por el chat
+        if (partida.estado === 'dibujando' && partida.dos && socket.id === partida.impostor && acierta) {
+            terminarDos(user.maquina, partida, true);
             return;
         }
-    } else {
-        partida.mensajes.push({
-            autor: user.name,
-            texto: limpio,
-            esAcierto: false
-        });
-    }
 
-    sendPartida(user.maquina);
-});
+        // el impostor pillado tiene un solo intento
+        if (partida.estado === 'adivinando' && socket.id === partida.impostor) {
+            partida.mensajes.push({ autor: user.name, texto: limpio, esAcierto: false });
+            acabarAdivinar(user.maquina, partida, acierta);
+            return;
+        }
+
+        // nadie puede chivar la palabra
+        const enPartida = ['dibujando', 'votando', 'adivinando'].includes(partida.estado);
+        if (enPartida && acierta) {
+            socket.emit('pinturillo:aviso', 'No puedes decir la palabra');
+            return;
+        }
+
+        partida.mensajes.push({ autor: user.name, texto: limpio, esAcierto: false });
+        sendPartida(user.maquina);
+    });
 });
 
 //------------------------------------------
-// PINTURILLO
+// PINTURILLO CON IMPOSTOR
+// Mezcla del pinturillo de Eric (máquinas, pizarra, colores, puntos)
+// y del impostor (todos dibujan la misma palabra por turnos,
+// pero uno no la sabe; al final se vota quién es)
 //------------------------------------------
-const PALABRAS_PINTURILLO = [
-    'PERRO', 'GATO', 'CASA', 'AVION', 'COCHE', 'GUITARRA',
-    'PIZZA', 'ARBOL', 'PLAYA', 'LUNA', 'SOL', 'ROBOT',
-    'ESPADA', 'CASTILLO', 'HELADO', 'BICICLETA'
-];
+const SEGUNDOS_TURNO = 20;
+const SEGUNDOS_DOS = 60; // con 2 jugadores hay un solo turno, más largo
+const SEGUNDOS_VOTAR = 45;
+const SEGUNDOS_ADIVINAR = 20;
+const MIN_JUGADORES = 2;
+const MAX_JUGADORES = 7;
+// con 2 no hay impostor: uno dibuja y el otro adivina por el chat (el pinturillo de siempre)
 
 const timersPinturillo = {};
 
@@ -714,24 +758,80 @@ function esMaquinaPinturillo(maquinaKey) {
     return juegoDeMaquina(maquinaKey) === 'pinturillo';
 }
 
-function crearPista(palabra) {
-    return palabra
-        .split('')
-        .map((ch) => (ch === ' ' ? '  ' : '_'))
-        .join(' ');
-}
-
 function crearPartidaPinturillo() {
     return {
         tipo: 'pinturillo',
-        estado: 'esperando',
-        jugadores: [],
+        estado: 'esperando', // esperando, dibujando, votando, adivinando o final
+        jugadores: [],       // { id, nombre, puntos }
         dibujante: null,
-        palabra: '',
-        pista: '',
-        tiempo: 60,
-        mensajes: []
+        turnos: [],          // ids en el orden en que dibujan
+        turno: 0,
+        impostor: null,      // id del impostor (no se envía a nadie)
+        nombreImpostor: '',
+        tema: '',
+        palabra: '',         // no se envía al impostor
+        tiempo: 0,
+        votos: {},           // { id: idVotado o 'nadie' }, secretos
+        trazos: [],          // todo lo dibujado en esta partida
+        mensajes: [],
+        resultado: '',
+        dos: false,          // partida de 2: sin impostor ni votación
+        numPartidas: 0
     };
+}
+
+function buscarJugador(partida, id) {
+    return partida.jugadores.find((j) => j.id === id);
+}
+
+function todosHanVotado(partida) {
+    return partida.jugadores.every((j) => partida.votos[j.id] !== undefined);
+}
+
+// minúsculas y sin acentos
+function limpiarTexto(texto) {
+    return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+function diceLaPalabra(partida, texto) {
+    return partida.palabra !== '' && limpiarTexto(texto).includes(limpiarTexto(partida.palabra));
+}
+
+// cada uno recibe la partida con lo que puede ver
+// (el impostor no ve la palabra y nadie ve quién es el impostor hasta el final)
+function sendPinturillo(maquinaKey) {
+    const partida = partidas[maquinaKey];
+    if (!partida) return;
+    const acabada = partida.estado === 'final';
+
+    for (const id in users) {
+        if (users[id].maquina !== maquinaKey) continue;
+
+        const juega = !!buscarJugador(partida, id);
+        const soyImpostor = juega && id === partida.impostor;
+
+        io.to(id).emit('partida', {
+            tipo: partida.tipo,
+            estado: partida.estado,
+            jugadores: partida.jugadores.map((j) => ({
+                id: j.id,
+                nombre: j.nombre,
+                puntos: j.puntos,
+                haVotado: partida.votos[j.id] !== undefined
+            })),
+            dibujante: partida.dibujante,
+            tiempo: partida.tiempo,
+            tema: partida.tema,
+            palabra: acabada || (juega && !soyImpostor) ? partida.palabra : '',
+            juego: juega,
+            dos: partida.dos,
+            soyImpostor: soyImpostor,
+            impostor: acabada ? partida.nombreImpostor : '',
+            miVoto: partida.votos[id] || null,
+            mensajes: partida.mensajes,
+            resultado: partida.resultado
+        });
+    }
 }
 
 function limpiarTimerPinturillo(maquinaKey) {
@@ -741,52 +841,259 @@ function limpiarTimerPinturillo(maquinaKey) {
     }
 }
 
-function elegirSiguienteTurno(maquinaKey, partida) {
+// cuenta atrás; cuando llega a 0 llama a alAcabar
+function empezarReloj(maquinaKey, partida, segundos, alAcabar) {
     limpiarTimerPinturillo(maquinaKey);
-
-    if (partida.jugadores.length < 2) {
-        partida.estado = 'esperando';
-        partida.dibujante = null;
-        partida.palabra = '';
-        partida.pista = '';
-        partida.tiempo = 60;
-        sendPartida(maquinaKey);
-        return;
-    }
-
-    let idxActual = -1;
-    if (partida.dibujante) {
-        idxActual = partida.jugadores.findIndex((j) => j.id === partida.dibujante.id);
-    }
-    const siguienteIdx = (idxActual + 1) % partida.jugadores.length;
-    const dibujante = partida.jugadores[siguienteIdx];
-
-    partida.estado = 'jugando';
-    partida.dibujante = { id: dibujante.id, nombre: dibujante.nombre };
-    partida.palabra = PALABRAS_PINTURILLO[Math.floor(Math.random() * PALABRAS_PINTURILLO.length)];
-    partida.pista = crearPista(partida.palabra);
-    partida.tiempo = 60;
-    partida.jugadores.forEach((j) => {
-        j.haAcertado = false;
-    });
-
-    io.to('maquina:' + maquinaKey).emit('pinturillo:limpiar');
-    sendPartida(maquinaKey);
+    partida.tiempo = segundos;
 
     timersPinturillo[maquinaKey] = setInterval(() => {
         partida.tiempo -= 1;
 
         if (partida.tiempo <= 0) {
-            partida.mensajes.push({
-                autor: 'Sistema',
-                texto: `Temps esgotat ! La palabra era "${partida.palabra}".`,
-                esAcierto: false
-            });
-            elegirSiguienteTurno(maquinaKey, partida);
+            limpiarTimerPinturillo(maquinaKey);
+            alAcabar();
         } else {
-            sendPartida(maquinaKey);
+            sendPinturillo(maquinaKey);
         }
     }, 1000);
+}
+
+function empezarPinturillo(maquinaKey, partida) {
+    const ids = partida.jugadores.map((j) => j.id);
+    const elegida = palabras[Math.floor(Math.random() * palabras.length)];
+
+    partida.tema = elegida.tema;
+    partida.palabra = elegida.palabra;
+    partida.numPartidas++;
+    partida.dos = ids.length === 2;
+
+    if (partida.dos) {
+        // con 2: se turnan para adivinar, y el otro dibuja
+        partida.impostor = ids[partida.numPartidas % 2];
+        partida.turnos = ids.filter((id) => id !== partida.impostor);
+    } else {
+        partida.impostor = ids[Math.floor(Math.random() * ids.length)];
+        // si son pocos, cada uno dibuja dos veces
+        partida.turnos = ids.length <= 5 ? ids.concat(ids) : ids;
+    }
+    partida.nombreImpostor = buscarJugador(partida, partida.impostor).nombre;
+    partida.turno = 0;
+    partida.votos = {};
+    partida.trazos = [];
+    partida.resultado = '';
+    partida.mensajes = [{
+        autor: 'Sistema',
+        texto: partida.dos
+            ? '¡Empieza la partida! ' + partida.nombreImpostor + ' tiene que adivinar el dibujo.'
+            : '¡Empieza la partida! Uno de vosotros es el impostor.',
+        esAcierto: true
+    }];
+
+    partida.estado = 'dibujando';
+    io.to('maquina:' + maquinaKey).emit('pinturillo:lienzo', []); // pizarra en blanco
+    empezarTurno(maquinaKey, partida);
+}
+
+function empezarTurno(maquinaKey, partida) {
+    // saltar a los que se han ido
+    while (partida.turno < partida.turnos.length && !buscarJugador(partida, partida.turnos[partida.turno])) {
+        partida.turno++;
+    }
+
+    // ya han dibujado todos
+    if (partida.turno >= partida.turnos.length) {
+        if (partida.dos) {
+            terminarDos(maquinaKey, partida, false); // no lo ha adivinado a tiempo
+        } else {
+            empezarVotacion(maquinaKey, partida);
+        }
+        return;
+    }
+
+    const jugador = buscarJugador(partida, partida.turnos[partida.turno]);
+    partida.dibujante = { id: jugador.id, nombre: jugador.nombre };
+
+    const segundos = partida.dos ? SEGUNDOS_DOS : SEGUNDOS_TURNO;
+    empezarReloj(maquinaKey, partida, segundos, () => siguienteTurno(maquinaKey, partida));
+    sendPinturillo(maquinaKey);
+}
+
+function siguienteTurno(maquinaKey, partida) {
+    partida.turno++;
+    empezarTurno(maquinaKey, partida);
+}
+
+function empezarVotacion(maquinaKey, partida) {
+    partida.estado = 'votando';
+    partida.dibujante = null;
+    partida.mensajes.push({ autor: 'Sistema', texto: '¿Quién es el impostor? ¡A votar!', esAcierto: true });
+
+    empezarReloj(maquinaKey, partida, SEGUNDOS_VOTAR, () => contarVotos(maquinaKey, partida));
+    sendPinturillo(maquinaKey);
+}
+
+// devuelve el id del más votado, o null si hay empate o gana 'nadie'
+function masVotado(votos) {
+    const cuenta = {};
+    for (const id in votos) {
+        cuenta[votos[id]] = (cuenta[votos[id]] || 0) + 1;
+    }
+
+    let mejor = null;
+    let maximo = 0;
+    for (const votado in cuenta) {
+        if (cuenta[votado] > maximo) {
+            maximo = cuenta[votado];
+            mejor = votado;
+        } else if (cuenta[votado] === maximo) {
+            mejor = null; // empate
+        }
+    }
+    return mejor === 'nadie' ? null : mejor;
+}
+
+function contarVotos(maquinaKey, partida) {
+    limpiarTimerPinturillo(maquinaKey);
+
+    // decir a quién ha votado cada uno
+    for (const id in partida.votos) {
+        const votante = buscarJugador(partida, id);
+        const votado = buscarJugador(partida, partida.votos[id]);
+        if (votante) {
+            partida.mensajes.push({
+                autor: 'Sistema',
+                texto: votante.nombre + ' ha votado a ' + (votado ? votado.nombre : 'nadie'),
+                esAcierto: false
+            });
+        }
+    }
+
+    if (masVotado(partida.votos) === partida.impostor) {
+        // le han pillado: puede salvarse si acierta la palabra
+        partida.estado = 'adivinando';
+        partida.mensajes.push({
+            autor: 'Sistema',
+            texto: '¡Habéis pillado a ' + partida.nombreImpostor + '! Puede salvarse si acierta la palabra.',
+            esAcierto: true
+        });
+        empezarReloj(maquinaKey, partida, SEGUNDOS_ADIVINAR, () => acabarAdivinar(maquinaKey, partida, false));
+        sendPinturillo(maquinaKey);
+    } else {
+        buscarJugador(partida, partida.impostor).puntos += 2;
+        terminarPinturillo(maquinaKey, partida, true, '¡El impostor se ha librado!');
+    }
+}
+
+function acabarAdivinar(maquinaKey, partida, acierta) {
+    if (acierta) {
+        buscarJugador(partida, partida.impostor).puntos += 1;
+        terminarPinturillo(maquinaKey, partida, true, '¡El impostor ha acertado la palabra y se salva!');
+    } else {
+        partida.jugadores.forEach((j) => {
+            if (j.id !== partida.impostor) j.puntos += 1;
+        });
+        terminarPinturillo(maquinaKey, partida, false, '¡Gana el grupo!');
+    }
+}
+
+// fin de la partida: se guarda en la base de datos y en el registro de la sala
+function terminarPinturillo(maquinaKey, partida, ganaImpostor, texto) {
+    limpiarTimerPinturillo(maquinaKey);
+
+    partida.estado = 'final';
+    partida.dibujante = null;
+    partida.resultado = texto + ' El impostor era ' + partida.nombreImpostor +
+        ' y la palabra era "' + partida.palabra + '".';
+    partida.mensajes.push({ autor: 'Sistema', texto: partida.resultado, esAcierto: true });
+
+    const impostor = partida.jugadores.filter((j) => j.id === partida.impostor);
+    const grupo = partida.jugadores.filter((j) => j.id !== partida.impostor);
+    const sala = maquinaKey.split('/')[0];
+
+    if (ganaImpostor) {
+        terminarPartida(sala, 'pinturillo', impostor, grupo, false);
+    } else {
+        terminarPartida(sala, 'pinturillo', grupo, impostor, false);
+    }
+
+    sendPinturillo(maquinaKey);
+}
+
+// fin de una partida de 2: si lo adivina ganan los dos, si no pierden los dos
+function terminarDos(maquinaKey, partida, acertado) {
+    limpiarTimerPinturillo(maquinaKey);
+
+    partida.estado = 'final';
+    partida.dibujante = null;
+    if (acertado) {
+        partida.jugadores.forEach((j) => { j.puntos += 1; });
+        partida.resultado = '¡' + partida.nombreImpostor + ' lo ha acertado! La palabra era "' + partida.palabra + '".';
+    } else {
+        partida.resultado = '¡Se ha acabado el tiempo! La palabra era "' + partida.palabra + '".';
+    }
+    partida.mensajes.push({ autor: 'Sistema', texto: partida.resultado, esAcierto: true });
+
+    const sala = maquinaKey.split('/')[0];
+    if (acertado) {
+        terminarPartida(sala, 'pinturillo', partida.jugadores, [], false);
+    } else {
+        terminarPartida(sala, 'pinturillo', [], partida.jugadores, false);
+    }
+
+    sendPinturillo(maquinaKey);
+}
+
+// parar la partida y volver a esperar (los jugadores siguen apuntados)
+function volverAlInicio(maquinaKey, partida) {
+    limpiarTimerPinturillo(maquinaKey);
+
+    partida.estado = 'esperando';
+    partida.dibujante = null;
+    partida.impostor = null;
+    partida.nombreImpostor = '';
+    partida.tema = '';
+    partida.palabra = '';
+    partida.turnos = [];
+    partida.turno = 0;
+    partida.votos = {};
+    partida.trazos = [];
+    partida.tiempo = 0;
+    partida.dos = false;
+
+    io.to('maquina:' + maquinaKey).emit('pinturillo:lienzo', []);
+    sendPinturillo(maquinaKey);
+}
+
+// un jugador se va de la máquina
+function dejarPinturillo(id, maquinaKey, partida) {
+    const jugador = buscarJugador(partida, id);
+    if (!jugador) {
+        sendPinturillo(maquinaKey); // solo miraba
+        return;
+    }
+
+    const dibujaba = partida.dibujante && partida.dibujante.id === id;
+    partida.jugadores = partida.jugadores.filter((j) => j.id !== id);
+    delete partida.votos[id];
+
+    const enPartida = ['dibujando', 'votando', 'adivinando'].includes(partida.estado);
+    if (!enPartida) {
+        sendPinturillo(maquinaKey);
+        return;
+    }
+
+    // sin impostor o con muy pocos jugadores no se puede seguir
+    const minimo = partida.dos ? 2 : 3; // con impostor hacen falta 3
+    if (id === partida.impostor || partida.jugadores.length < minimo) {
+        partida.mensajes.push({ autor: 'Sistema', texto: jugador.nombre + ' se ha ido. La partida se ha parado.', esAcierto: false });
+        volverAlInicio(maquinaKey, partida);
+    } else if (dibujaba) {
+        siguienteTurno(maquinaKey, partida);
+    } else if (partida.estado === 'votando' && todosHanVotado(partida)) {
+        contarVotos(maquinaKey, partida);
+    } else {
+        sendPinturillo(maquinaKey);
+    }
 }
 
 const PORT = process.env.PORT || 3000;
